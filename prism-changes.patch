@@ -1,5 +1,5 @@
 diff --git a/app/src/main/java/com/prism/music/data/prefs/Settings.kt b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
-index bb89434..a066cea 100644
+index bb89434..989f059 100644
 --- a/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 +++ b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 @@ -222,7 +222,7 @@ val LyricsStyle.motion: LyricsMotion get() = when (this) {
@@ -11,7 +11,19 @@ index bb89434..a066cea 100644
  }
  
  /** Whether a Style moves lines timed only as a whole word by word (Karaoke, Bold card and Typewriter did). */
-@@ -964,7 +964,7 @@ enum class PlayerPart(val label: String) {
+@@ -684,6 +684,11 @@ data class PlayerPrefs(
+     val navBand: Boolean = true,
+     /** #591 (1.8.8.5): the Vinyl layout's tonearm as it was, or with its head bent in toward the spindle as on a real turntable. */
+     val tonearm: TonearmStyle = TonearmStyle.CLASSIC,
++    /** My fork: the tablet player's cover and title as one block: its size (% of what fits), its place (dp from the middle), and the gap under the cover (dp). */
++    val wideCoverPct: Int = 100,
++    val wideCoverX: Int = 0,
++    val wideCoverY: Int = 0,
++    val wideCreditsGap: Int = 10,
+ )
+ 
+ /** #591: the Vinyl layout's tonearm. */
+@@ -964,7 +969,7 @@ enum class PlayerPart(val label: String) {
      HANDLE(tr(R.string.handle_at_the_top)), FROM_ALBUM(tr(R.string.from_the_album)), COVER(tr(R.string.cover)),
      TITLE(tr(R.string.title)), ARTIST(tr(R.string.artist)), LIKE(tr(R.string.widget_like)), MENU(tr(R.string.song_menu)),
      LYRIC_LINE(tr(R.string.current_lyric)), PROGRESS(tr(R.string.progress_bar)), TIMES(tr(R.string.times)),
@@ -20,7 +32,7 @@ index bb89434..a066cea 100644
      /** Shown only while Crossfade is on (Settings → Sound): the mark where the next song comes in, and the covers blending. */
      CROSSFADE_MARK(tr(R.string.crossfade_mark)), BLEND_COVERS(tr(R.string.cover_and_title_blend_too)),
      SHUFFLE_REPEAT(tr(R.string.shuffle_repeat)), VOLUME(tr(R.string.volume)), BUTTONS(tr(R.string.buttons)),
-@@ -972,7 +972,7 @@ enum class PlayerPart(val label: String) {
+@@ -972,7 +977,7 @@ enum class PlayerPart(val label: String) {
  
      companion object {
          /** The parts with no switch of their own before 1.8.0: hidden ones are kept by name in [PlayerParts.hidden]. */
@@ -29,8 +41,41 @@ index bb89434..a066cea 100644
          /** Only on the player (and in the editor) while Crossfade is on. */
          val CROSSFADE = setOf(CROSSFADE_MARK, BLEND_COVERS)
      }
+@@ -2339,6 +2344,10 @@ class SettingsRepository(
+         val playerBackground = stringPreferencesKey("player_background")
+         val playerBackdropShow = floatPreferencesKey("player_backdrop_show")
+         val playerArtCorners = intPreferencesKey("player_art_corners")
++        val wideCoverPct = intPreferencesKey("wide_cover_pct")
++        val wideCoverX = intPreferencesKey("wide_cover_x")
++        val wideCoverY = intPreferencesKey("wide_cover_y")
++        val wideCreditsGap = intPreferencesKey("wide_credits_gap")
+         val transportStyle = stringPreferencesKey("transport_style")
+         val coverSize = stringPreferencesKey("cover_size")
+         val scrubberStyle = stringPreferencesKey("scrubber_style")
+@@ -3186,6 +3195,10 @@ class SettingsRepository(
+                 handle = p[K.playerHandle] ?: d.player.handle,
+                 navBand = p[K.playerNavBand] ?: d.player.navBand,
+                 tonearm = p.enum(K.vinylTonearmStyle, d.player.tonearm),
++                wideCoverPct = (p[K.wideCoverPct] ?: d.player.wideCoverPct).coerceIn(40, 100),
++                wideCoverX = (p[K.wideCoverX] ?: d.player.wideCoverX).coerceIn(-300, 300),
++                wideCoverY = (p[K.wideCoverY] ?: d.player.wideCoverY).coerceIn(-300, 300),
++                wideCreditsGap = (p[K.wideCreditsGap] ?: d.player.wideCreditsGap).coerceIn(0, 60),
+             ),
+             tv = TvPrefs(
+                 ambientMinutes = (p[K.tvAmbientMinutes] ?: d.tv.ambientMinutes).coerceIn(0, 60),
+@@ -3802,6 +3815,10 @@ class SettingsRepository(
+     fun setPlayerBackground(v: PlayerBackground) = edit { it[K.playerBackground] = v.name }
+     fun setPlayerBackdropShow(v: Float) = edit { it[K.playerBackdropShow] = v }
+     fun setPlayerArtCorners(v: Int) = edit { it[K.playerArtCorners] = v }
++    fun setWideCoverPct(v: Int) = edit { it[K.wideCoverPct] = v }
++    fun setWideCoverX(v: Int) = edit { it[K.wideCoverX] = v }
++    fun setWideCoverY(v: Int) = edit { it[K.wideCoverY] = v }
++    fun setWideCreditsGap(v: Int) = edit { it[K.wideCreditsGap] = v }
+     fun setTransportStyle(v: TransportStyle) = edit { it[K.transportStyle] = v.name }
+     fun setCoverSize(v: CoverSize) = edit { it[K.coverSize] = v.name }
+     fun setScrubberStyle(v: ScrubberStyle) = edit { it[K.scrubberStyle] = v.name }
 diff --git a/app/src/main/java/com/prism/music/ui/player/LyricStyles.kt b/app/src/main/java/com/prism/music/ui/player/LyricStyles.kt
-index 87b6225..c007114 100644
+index 87b6225..6e8fc95 100644
 --- a/app/src/main/java/com/prism/music/ui/player/LyricStyles.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/LyricStyles.kt
 @@ -78,6 +78,8 @@ data class LyricsLook(
@@ -42,9 +87,13 @@ index 87b6225..c007114 100644
  ) {
      /** Lines timed as a whole are drawn plain, not moving (Prism's own sweep, as 1.7 drew them). */
      val plainWhenLineTimed: Boolean get() = motion == LyricsMotion.GROW && !wordByWord
-@@ -177,6 +179,7 @@ fun lyricsLookOf(p: com.prism.music.data.prefs.LyricsLookPrefs, sung: Brush?, ot
+@@ -175,8 +177,10 @@ fun lyricsLookOf(p: com.prism.music.data.prefs.LyricsLookPrefs, sung: Brush?, ot
+         extraItalic = p.extraItalic,
+         extraAbove = p.extraPlace == com.prism.music.data.prefs.LyricsExtraPlace.ABOVE,
          ahead = p.ahead.lines,
-         position = p.position.fraction,
+-        position = p.position.fraction,
++        // My fork: Calm starts a third of the way down, like Apple Music (never higher).
++        position = if (p.style == com.prism.music.data.prefs.LyricsStyle.CALM) maxOf(p.position.fraction, 0.3f) else p.position.fraction,
          card = card,
 +        apple = p.style == com.prism.music.data.prefs.LyricsStyle.CALM,
      )
@@ -76,7 +125,7 @@ index f8135e9..5dd222b 100644
                  Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
                      CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(if (compact) 30.dp else 38.dp))
 diff --git a/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt b/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
-index 5bea501..654fcb0 100644
+index 5bea501..455e360 100644
 --- a/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
 @@ -152,7 +152,7 @@ internal fun lyricLineLift(settleAt: Float, lineHeight: Float, viewport: Float):
@@ -99,30 +148,98 @@ index 5bea501..654fcb0 100644
      scroll {
          var left = by
          var before = 0f
-@@ -182,6 +184,12 @@ internal fun settleStep(left: Float, before: Float, now: Float): Float =
+@@ -182,6 +184,54 @@ internal fun settleStep(left: Float, before: Float, now: Float): Float =
      if (before >= 1f || now >= 1f) left else left * ((now - before) / (1f - before)).coerceIn(0f, 1f)
  private val FALLOFF_ALPHA = floatArrayOf(1f, 0.8f, 0.7f, 0.58f, 0.46f)
  private val FALLOFF_BLUR = arrayOf(0.dp, 1.dp, 1.dp, 1.7.dp, 2.4.dp)
 +/** My fork (Calm, Apple Music style): the lines further from the sung one blur more, and everything settles a little slower. */
 +private val APPLE_BLUR = arrayOf(0.dp, 1.2.dp, 2.dp, 2.7.dp, 3.4.dp)
 +private const val APPLE_SETTLE_MS = 650
-+/** How much later (ms) each line below the sung one starts moving, and for how many lines. */
-+private const val APPLE_STAGGER_MS = 45L
-+private const val APPLE_STAGGER_LINES = 7
++/** Each line below the sung one starts moving this much later (ms), for this many lines; then how long a line takes to move. */
++private const val APPLE_STAGGER_MS = 45f
++private const val APPLE_STAGGER_LINES = 6
++private const val APPLE_MOVE_MS = 800f
++private const val APPLE_TOTAL_MS = 1100L
++/** The list steps to the next line this long before it's sung (other looks: 300). */
++private const val APPLE_LOOKAHEAD_MS = 120L
++
++/**
++ * My fork (Apple-style Calm): each step of the sung line moves the list at once, and every line then eases up from
++ * where it was, a little after the one above it, so they cascade. A line's offset is read where it's drawn, so nothing
++ * is recomposed per frame; steps that come close together add up.
++ */
++internal class LyricCascade {
++    private class Step(val dy: Float, val lead: Int, val startNs: Long)
++
++    private var steps by mutableStateOf<List<Step>>(emptyList())
++    private var nowNs by mutableStateOf(0L)
++
++    val running: Boolean get() = steps.isNotEmpty()
++
++    fun add(dy: Float, lead: Int) {
++        steps = (steps + Step(dy, lead, System.nanoTime())).takeLast(4)
++    }
++
++    fun tick() {
++        val now = System.nanoTime()
++        nowNs = now
++        val live = steps.filter { (now - it.startNs) / 1_000_000L < APPLE_TOTAL_MS }
++        if (live.size != steps.size) steps = live
++    }
++
++    /** How far below its place line [index] still is (px). */
++    fun offset(index: Int): Float {
++        val now = nowNs
++        var sum = 0f
++        for (s in steps) {
++            val later = if (index > s.lead) (index - s.lead).coerceAtMost(APPLE_STAGGER_LINES) else 0
++            val ms = (now - s.startNs) / 1_000_000f - later * APPLE_STAGGER_MS
++            val rest = 1f - (ms / APPLE_MOVE_MS).coerceIn(0f, 1f)
++            sum += s.dy * rest * rest * rest
++        }
++        return sum
++    }
++}
  private const val UNSUNG_ALPHA = 0.38f
  /** What the lyric line on the player has beside its words: the arrow after them (gap + icon), the note before. */
  private val STRIP_ARROW = 20.dp
-@@ -1209,6 +1217,9 @@ fun LyricsPanel(
+@@ -983,14 +1033,15 @@ internal fun LyricLineWords(
+     shown: LyricLine, startMs: Long, endMs: Long, active: Boolean, synced: Boolean, progress: Boolean, clock: State<Long>,
+     style: TextStyle, look: LyricsLook, axis: androidx.compose.ui.text.font.FontFamily?, onCard: Boolean, alpha: Float, origin: Float,
+ ) {
+-    if (active) SungLine(shown, clock, style, look, axis, Modifier.fillMaxWidth(), onCard = onCard)
++    // My fork (Calm): the words still to come are as bright as a resting line, so a line lights up without a jump.
++    if (active) SungLine(shown, clock, style, look, axis, Modifier.fillMaxWidth(), onCard = onCard, dimAlpha = if (look.apple) look.othersAlpha * 0.8f else 0.38f)
+     else RestingLine(shown, style, look, alpha, Modifier.fillMaxWidth())
+     // How far the line has been sung: a thin line of split light under it. #399: every synced line that can show it keeps
+     // its room, drawn only under the sung one, so a line is as tall sung as resting (the old line shrank and the new one
+     // grew at every change, in the middle of the scroll to it: the lines below jumped and the scroll ended off its place).
+     if (synced && endMs > startMs) {
+         val room = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp)
+-        if (active && progress) LyricProgress(startMs, endMs, clock, origin, room) else Spacer(room.height(2.dp))
++        if (active && progress && !look.apple) LyricProgress(startMs, endMs, clock, origin, room) else Spacer(room.height(2.dp))
+     }
+ }
+ 
+@@ -1205,10 +1256,16 @@ fun LyricsPanel(
+     // Lines sung at the same time as [active] (two voices overlapping) stay lit with it (#65).
+     val alsoActive by remember(lines) { derivedStateOf { if (!synced) emptyList() else lines.activeAt(clock.value) } }
+     // The list follows the earliest line still being sung, so an overlapping pair stays in view together.
+-    val lead by remember(lines) { derivedStateOf { if (!synced) -1 else lines.activeAt(clock.value + 300).firstOrNull() ?: -1 } }
++    val lead by remember(lines, look.apple) { derivedStateOf { if (!synced) -1 else lines.activeAt(clock.value + (if (look.apple) APPLE_LOOKAHEAD_MS else 300L)).firstOrNull() ?: -1 } }
      val listState = rememberLazyListState()
      var browsing by remember { mutableStateOf(false) }
      var placed by remember(state.song.id) { mutableStateOf(false) }
-+    // My fork (Apple-style Calm): how far the last step moved the list, and a count of the steps, for each line's own easing.
-+    var cascadePx by remember { mutableStateOf(0f) }
-+    var cascadeTick by remember { mutableStateOf(0) }
++    // My fork (Apple-style Calm): a step of the list is moved at once; the lines then ease into place one after another.
++    val cascade = remember { LyricCascade() }
++    if (look.apple) {
++        val cascading by remember { derivedStateOf { cascade.running } }
++        LaunchedEffect(cascading) { while (cascading) withFrameNanos { cascade.tick() } }
++    }
      val scope = rememberCoroutineScope()
  
      LaunchedEffect(listState) {
-@@ -1238,7 +1249,12 @@ fun LyricsPanel(
+@@ -1238,7 +1295,12 @@ fun LyricsPanel(
          val visible = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == lead }
          when {
              !placed -> { listState.scrollToItem(lead); placed = true; withFrameNanos { }; listState.settleLine(lead, look.position > 0f, animate = false) }
@@ -130,38 +247,28 @@ index 5bea501..654fcb0 100644
 +            visible != null -> listState.settleLine(lead, look.position > 0f, animate = true) { dy ->
 +                // A step of a line or two is moved at once and the lines ease up one after another; a long jump (a seek) slides as before.
 +                val steps = look.apple && abs(dy) < listState.layoutInfo.viewportSize.height * 0.45f
-+                if (steps) { cascadePx = dy; cascadeTick++ }
++                if (steps) cascade.add(dy, lead)
 +                steps
 +            }
              else -> listState.animateScrollToItem(lead)
          }
      }
-@@ -1334,18 +1350,35 @@ fun LyricsPanel(
+@@ -1334,18 +1396,25 @@ fun LyricsPanel(
              val step = distance.coerceAtMost(FALLOFF_ALPHA.lastIndex)
              // "Lines ahead": lines further on than that wait out of sight until they're near (not while browsing).
              val hidden = synced && !browsing && active >= 0 && look.ahead < Int.MAX_VALUE && index > active + look.ahead
 +            // My fork (Apple-style Calm): a slower, softer settle, more blur with distance, and each line easing up in its turn.
 +            val apple = look.apple && synced
 +            val settleMs = if (apple) APPLE_SETTLE_MS else LYRIC_SETTLE_MS
-+            val lagY = remember { androidx.compose.animation.core.Animatable(0f) }
-+            if (apple) {
-+                val seenTick = remember { cascadeTick }
-+                LaunchedEffect(cascadeTick) {
-+                    if (cascadeTick == seenTick) return@LaunchedEffect
-+                    // The list has already moved by cascadePx: this line stays where it was, then follows after the lines above it.
-+                    lagY.snapTo(lagY.value + cascadePx)
-+                    val later = if (lead >= 0 && index > lead) (index - lead).coerceAtMost(APPLE_STAGGER_LINES) else 0
-+                    delay(later * APPLE_STAGGER_MS)
-+                    lagY.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 120f))
-+                }
-+            }
++            // Apple Music: a line that has been sung moves up and fades at the same time; it doesn't stay dim above.
++            val faded = apple && !browsing && active >= 0 && index < minOf(active, alsoActive.minOrNull() ?: active)
              val blur by animateDpAsState(
 -                if (!synced || !canBlur || browsing || isActive) 0.dp else FALLOFF_BLUR[step] * look.blur, tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING), label = "blur",
 +                if (!synced || !canBlur || browsing || isActive) 0.dp else (if (apple) APPLE_BLUR else FALLOFF_BLUR)[step] * look.blur, tween(settleMs, easing = LYRIC_EASING), label = "blur",
              )
              val alpha by animateFloatAsState(
 -                when { !synced -> 0.95f; isActive -> 1f; hidden -> 0f; browsing -> 0.8f; else -> FALLOFF_ALPHA[step] }, tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING), label = "alpha",
-+                when { !synced -> 0.95f; isActive -> 1f; hidden -> 0f; browsing -> 0.8f; else -> FALLOFF_ALPHA[step] }, tween(settleMs, easing = LYRIC_EASING), label = "alpha",
++                when { !synced -> 0.95f; isActive -> 1f; hidden || faded -> 0f; browsing -> 0.8f; else -> FALLOFF_ALPHA[step] }, tween(settleMs, easing = LYRIC_EASING), label = "alpha",
              )
              if (line.isGap) {
 -                GapDots(
@@ -169,7 +276,7 @@ index 5bea501..654fcb0 100644
 -                    centred = settings.lyrics.align == com.prism.music.data.prefs.LyricsAlign.CENTER,
 -                    note = settings.lyricsGapMark == com.prism.music.data.prefs.LyricsGapMark.NOTE,
 -                ) { c.player.seekToLyric(line.timeMs) }
-+                Box(if (apple) Modifier.fillMaxWidth().graphicsLayer { translationY = lagY.value } else Modifier) {
++                Box(if (apple) Modifier.fillMaxWidth().graphicsLayer { translationY = cascade.offset(index) } else Modifier) {
 +                    GapDots(
 +                        line, lines.getOrNull(index + 1)?.timeMs ?: line.endMs, clock, isActive, alpha,
 +                        centred = settings.lyrics.align == com.prism.music.data.prefs.LyricsAlign.CENTER,
@@ -179,14 +286,13 @@ index 5bea501..654fcb0 100644
                  return@itemsIndexed
              }
              val centred = settings.lyrics.align == com.prism.music.data.prefs.LyricsAlign.CENTER
-@@ -1368,13 +1401,19 @@ fun LyricsPanel(
+@@ -1368,13 +1437,18 @@ fun LyricsPanel(
                  )
              // No animation holds every line at its size; with one, the others breathe back a little.
              val lineScale by animateFloatAsState(
 -                if (isActive || !synced || look.motion == com.prism.music.data.prefs.LyricsMotion.NONE) 1f else 0.98f, tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING), label = "scale",
 +                when {
-+                    isActive || !synced -> 1f
-+                    apple -> 0.92f
++                    isActive || !synced || apple -> 1f
 +                    look.motion == com.prism.music.data.prefs.LyricsMotion.NONE -> 1f
 +                    else -> 0.98f
 +                }, tween(settleMs, easing = LYRIC_EASING), label = "scale",
@@ -196,15 +302,34 @@ index 5bea501..654fcb0 100644
                  Modifier
                      .fillMaxWidth()
                      .graphicsLayer {
-+                        translationY = lagY.value
++                        translationY = if (apple) cascade.offset(index) else 0f
                          scaleX = lineScale; scaleY = lineScale
                          transformOrigin = TransformOrigin(
                              when { centred && !line.alignEnd -> 0.5f; line.alignEnd != rtl -> 1f; else -> 0f }, 0.5f,
 diff --git a/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt b/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
-index c15a3d0..b022ec9 100644
+index c15a3d0..91b0ad3 100644
 --- a/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
-@@ -216,7 +216,7 @@ internal fun WidePlayerContent(
+@@ -203,10 +203,15 @@ internal fun WidePlayerContent(
+                     }
+                 } else {
+                     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+-                        WideCover(song, videoMode, isPlaying, covered, canvas, canvasSaved, artRequest, maxSide = minOf(maxWidth, maxHeight))
++                        // My fork: the cover and its title are one block, sized, moved and spaced from Settings → Player → Cover.
++                        val pl = settings.player
++                        val side = (minOf(maxWidth, maxHeight - 88.dp - pl.wideCreditsGap.dp) * (pl.wideCoverPct / 100f)).coerceAtLeast(80.dp)
++                        Column(Modifier.offset(pl.wideCoverX.dp, pl.wideCoverY.dp), horizontalAlignment = Alignment.CenterHorizontally) {
++                            WideCover(song, videoMode, isPlaying, covered, canvas, canvasSaved, artRequest, maxSide = side)
++                            Spacer(Modifier.height(pl.wideCreditsGap.dp))
++                            Box(Modifier.width(side)) { PlayerCredits(song, onMore, onCollapse) }
++                        }
+                     }
+-                    Spacer(Modifier.height(16.dp))
+-                    PlayerCredits(song, onMore, onCollapse)
+                 }
+                 Spacer(Modifier.height(if (short) 4.dp else 10.dp))
+                 deck(short)
+@@ -216,7 +221,7 @@ internal fun WidePlayerContent(
  
          // ---------------- Lyrics / Up next / Stats
          Column(Modifier.weight(if (window.shortLandscape) 0.5f else 0.54f).fillMaxHeight().padding(start = 8.dp, end = 24.dp, top = 8.dp)) {
@@ -213,6 +338,38 @@ index c15a3d0..b022ec9 100644
              Crossfade(pane, Modifier.weight(1f).fillMaxWidth(), animationSpec = tween(220), label = "pane") { p ->
                  when (p) {
                      PlayerPane.LYRICS -> Column(Modifier.fillMaxSize()) {
+@@ -255,18 +260,23 @@ private fun WideCover(
+     var canvasCover by remember(canvas) { mutableFloatStateOf(0f) }
+     val seekStep = settings.doubleTapSeekSeconds
+     val shape = RoundedCornerShape(settings.player.artCorners.dp)
++    // My fork: with play / pause hidden, a tap on the cover plays or pauses.
++    val tapPauses = !settings.shows(PlayerPart.PLAY_PAUSE)
+     val sized = if (maxSide != Dp.Unspecified) Modifier.size(maxSide) else Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
+     Box(
+         sized
+             .offset { IntOffset(swipe.value.roundToInt(), 0) }
+-            .pointerInput(seekStep) {
+-                if (seekStep <= 0) return@pointerInput
+-                detectTapGestures(onDoubleTap = { at ->
+-                    val ahead = at.x > size.width / 2
+-                    haptics.gestureEnd()
+-                    pc.seekBy(if (ahead) seekStep * 1000L else -seekStep * 1000L)
+-                    seekFlash = SeekFlash(ahead, if (seekFlash?.ahead == ahead) seekFlash!!.steps + 1 else 1, System.nanoTime(), seekStep)
+-                })
++            .pointerInput(seekStep, tapPauses) {
++                if (seekStep <= 0 && !tapPauses) return@pointerInput
++                detectTapGestures(
++                    onTap = if (tapPauses) ({ _: androidx.compose.ui.geometry.Offset -> pc.togglePlay() }) else null,
++                    onDoubleTap = if (seekStep > 0) ({ at: androidx.compose.ui.geometry.Offset ->
++                        val ahead = at.x > size.width / 2
++                        haptics.gestureEnd()
++                        pc.seekBy(if (ahead) seekStep * 1000L else -seekStep * 1000L)
++                        seekFlash = SeekFlash(ahead, if (seekFlash?.ahead == ahead) seekFlash!!.steps + 1 else 1, System.nanoTime(), seekStep)
++                    }) else null,
++                )
+             }
+             .pointerInput(Unit) {
+                 var total = 0f
 diff --git a/app/src/main/java/com/prism/music/ui/screens/PlayerYourWay.kt b/app/src/main/java/com/prism/music/ui/screens/PlayerYourWay.kt
 index 767c605..f426827 100644
 --- a/app/src/main/java/com/prism/music/ui/screens/PlayerYourWay.kt
@@ -236,3 +393,19 @@ index 767c605..f426827 100644
                              Spot(PlayerPart.PREV_NEXT) { Icon(PrismIcons.Next, null, Modifier.size(22.dp), tint = Color.White) }
                              Spot(PlayerPart.SHUFFLE_REPEAT) { Icon(PrismIcons.Repeat, null, Modifier.size(16.dp), tint = Ink) }
                          }
+diff --git a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
+index 004c82b..19ed85b 100644
+--- a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
++++ b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
+@@ -292,6 +292,11 @@ internal fun PlayerCoverRows() {
+     SliderRow(
+         tr(R.string.cover_corners), s.player.artCorners.toFloat(), 0f..32f, { artCornerWords(it.roundToInt()) }, steps = 7, changed = ch("player_art_corners"),
+     ) { prefs.setPlayerArtCorners(it.roundToInt()) }
++    // My fork: the tablet player's cover and title, sized and moved by you.
++    SliderRow("Cover size (tablet)", s.player.wideCoverPct.toFloat(), 40f..100f, { "${it.roundToInt()}%" }) { prefs.setWideCoverPct(it.roundToInt()) }
++    SliderRow("Cover left / right (tablet)", s.player.wideCoverX.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setWideCoverX(it.roundToInt()) }
++    SliderRow("Cover up / down (tablet)", s.player.wideCoverY.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setWideCoverY(it.roundToInt()) }
++    SliderRow("Gap between cover and title (tablet)", s.player.wideCreditsGap.toFloat(), 0f..60f, { "${it.roundToInt()} dp" }) { prefs.setWideCreditsGap(it.roundToInt()) }
+     // The player cover's shape has its one home here (plan §2.6).
+     PickCardsRow(
+         tr(R.string.settings_player_cover_shape), CoverShape.entries, s.shapes.player, { it.label }, changed = ch("cover_shape_player"), columns = 3,
