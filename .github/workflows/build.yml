@@ -15,6 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Use Prism 1.8.8.5 and apply my changes
+        run: |
+          cp prism-changes.patch /tmp/prism-changes.patch
+          git fetch --depth=1 https://github.com/Yigder/Prism.git 38b926d082106074d33cdff68e88a2577968dbc0
+          git checkout --force FETCH_HEAD
+          git apply /tmp/prism-changes.patch
+          git diff --stat
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
