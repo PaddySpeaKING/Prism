@@ -1,5 +1,5 @@
 diff --git a/app/src/main/java/com/prism/music/data/prefs/Settings.kt b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
-index bb894348..6d6a7dc8 100644
+index bb894348..be3743c3 100644
 --- a/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 +++ b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 @@ -222,7 +222,7 @@ val LyricsStyle.motion: LyricsMotion get() = when (this) {
@@ -11,7 +11,7 @@ index bb894348..6d6a7dc8 100644
  }
  
  /** Whether a Style moves lines timed only as a whole word by word (Karaoke, Bold card and Typewriter did). */
-@@ -684,8 +684,33 @@ data class PlayerPrefs(
+@@ -684,8 +684,31 @@ data class PlayerPrefs(
      val navBand: Boolean = true,
      /** #591 (1.8.8.5): the Vinyl layout's tonearm as it was, or with its head bent in toward the spindle as on a real turntable. */
      val tonearm: TonearmStyle = TonearmStyle.CLASSIC,
@@ -33,8 +33,6 @@ index bb894348..6d6a7dc8 100644
 +    val bgMotion: MeshMotion = MeshMotion.DRIFT,
 +    val bgOpacity: Float = 1f,
 +    val bgLowGpu: Boolean = false,
-+    /** My fork: a faint grain over the player's background that hides the lines (banding) in dark smooth gradients. */
-+    val bgDither: Boolean = true,
  )
  
 +/** My fork: the ways the player's color mesh can move. */
@@ -45,7 +43,7 @@ index bb894348..6d6a7dc8 100644
  /** #591: the Vinyl layout's tonearm. */
  enum class TonearmStyle(val label: String) { CLASSIC(tr(R.string.tonearm_classic)), TURNTABLE(tr(R.string.tonearm_turntable)) }
  /**
-@@ -964,7 +989,7 @@ enum class PlayerPart(val label: String) {
+@@ -964,7 +987,7 @@ enum class PlayerPart(val label: String) {
      HANDLE(tr(R.string.handle_at_the_top)), FROM_ALBUM(tr(R.string.from_the_album)), COVER(tr(R.string.cover)),
      TITLE(tr(R.string.title)), ARTIST(tr(R.string.artist)), LIKE(tr(R.string.widget_like)), MENU(tr(R.string.song_menu)),
      LYRIC_LINE(tr(R.string.current_lyric)), PROGRESS(tr(R.string.progress_bar)), TIMES(tr(R.string.times)),
@@ -54,7 +52,7 @@ index bb894348..6d6a7dc8 100644
      /** Shown only while Crossfade is on (Settings → Sound): the mark where the next song comes in, and the covers blending. */
      CROSSFADE_MARK(tr(R.string.crossfade_mark)), BLEND_COVERS(tr(R.string.cover_and_title_blend_too)),
      SHUFFLE_REPEAT(tr(R.string.shuffle_repeat)), VOLUME(tr(R.string.volume)), BUTTONS(tr(R.string.buttons)),
-@@ -972,7 +997,7 @@ enum class PlayerPart(val label: String) {
+@@ -972,7 +995,7 @@ enum class PlayerPart(val label: String) {
  
      companion object {
          /** The parts with no switch of their own before 1.8.0: hidden ones are kept by name in [PlayerParts.hidden]. */
@@ -63,7 +61,7 @@ index bb894348..6d6a7dc8 100644
          /** Only on the player (and in the editor) while Crossfade is on. */
          val CROSSFADE = setOf(CROSSFADE_MARK, BLEND_COVERS)
      }
-@@ -2339,6 +2364,21 @@ class SettingsRepository(
+@@ -2339,6 +2362,20 @@ class SettingsRepository(
          val playerBackground = stringPreferencesKey("player_background")
          val playerBackdropShow = floatPreferencesKey("player_backdrop_show")
          val playerArtCorners = intPreferencesKey("player_art_corners")
@@ -81,11 +79,10 @@ index bb894348..6d6a7dc8 100644
 +        val bgMotion = stringPreferencesKey("bg_motion")
 +        val bgOpacity = floatPreferencesKey("bg_opacity")
 +        val bgLowGpu = booleanPreferencesKey("bg_low_gpu")
-+        val bgDither = booleanPreferencesKey("bg_dither")
          val transportStyle = stringPreferencesKey("transport_style")
          val coverSize = stringPreferencesKey("cover_size")
          val scrubberStyle = stringPreferencesKey("scrubber_style")
-@@ -3186,6 +3226,21 @@ class SettingsRepository(
+@@ -3186,6 +3223,20 @@ class SettingsRepository(
                  handle = p[K.playerHandle] ?: d.player.handle,
                  navBand = p[K.playerNavBand] ?: d.player.navBand,
                  tonearm = p.enum(K.vinylTonearmStyle, d.player.tonearm),
@@ -103,11 +100,10 @@ index bb894348..6d6a7dc8 100644
 +                bgMotion = p.enum(K.bgMotion, d.player.bgMotion),
 +                bgOpacity = (p[K.bgOpacity] ?: d.player.bgOpacity).coerceIn(0.1f, 1f),
 +                bgLowGpu = p[K.bgLowGpu] ?: d.player.bgLowGpu,
-+                bgDither = p[K.bgDither] ?: d.player.bgDither,
              ),
              tv = TvPrefs(
                  ambientMinutes = (p[K.tvAmbientMinutes] ?: d.tv.ambientMinutes).coerceIn(0, 60),
-@@ -3802,6 +3857,21 @@ class SettingsRepository(
+@@ -3802,6 +3853,20 @@ class SettingsRepository(
      fun setPlayerBackground(v: PlayerBackground) = edit { it[K.playerBackground] = v.name }
      fun setPlayerBackdropShow(v: Float) = edit { it[K.playerBackdropShow] = v }
      fun setPlayerArtCorners(v: Int) = edit { it[K.playerArtCorners] = v }
@@ -125,7 +121,6 @@ index bb894348..6d6a7dc8 100644
 +    fun setBgMotion(v: MeshMotion) = edit { it[K.bgMotion] = v.name }
 +    fun setBgOpacity(v: Float) = edit { it[K.bgOpacity] = v }
 +    fun setBgLowGpu(v: Boolean) = edit { it[K.bgLowGpu] = v }
-+    fun setBgDither(v: Boolean) = edit { it[K.bgDither] = v }
      fun setTransportStyle(v: TransportStyle) = edit { it[K.transportStyle] = v.name }
      fun setCoverSize(v: CoverSize) = edit { it[K.coverSize] = v.name }
      fun setScrubberStyle(v: ScrubberStyle) = edit { it[K.scrubberStyle] = v.name }
@@ -171,7 +166,7 @@ index 3f58f07b..358ce305 100644
          if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) _jumps.value++
      }
 diff --git a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
-index 8f8f308b..35f39e7b 100644
+index 8f8f308b..04bf6790 100644
 --- a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
 @@ -240,6 +240,9 @@ fun ArtworkMeshBackdrop(
@@ -254,7 +249,7 @@ index 8f8f308b..35f39e7b 100644
 +    val rnd = java.util.Random(7)
 +    val px = IntArray(size * size) {
 +        // Light grains lift a level or two, dark ones lower it: about the same either way on a dark ground.
-+        if (rnd.nextBoolean()) (rnd.nextInt(3) shl 24) or 0xFFFFFF else (rnd.nextInt(8) shl 24)
++        if (rnd.nextBoolean()) (rnd.nextInt(5) shl 24) or 0xFFFFFF else (rnd.nextInt(15) shl 24)
 +    }
 +    img.asAndroidBitmap().setPixels(px, 0, size, 0, 0, size, size)
 +    img
@@ -349,7 +344,7 @@ index 87b62254..6e8fc95e 100644
  }
  
 diff --git a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
-index 932a5bc5..01f5db06 100644
+index 932a5bc5..63ed6fcf 100644
 --- a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 @@ -919,9 +919,10 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
@@ -369,7 +364,7 @@ index 932a5bc5..01f5db06 100644
              }
          }
 +        // My fork: a faint grain that hides the lines (banding) a smooth dark gradient shows.
-+        if (settings.player.bgDither && settings.player.background != com.prism.music.data.prefs.PlayerBackground.BLACK) BackdropDither()
++        if (settings.player.background != com.prism.music.data.prefs.PlayerBackground.BLACK) BackdropDither()
          // Settings → Lyrics → Background (1.7.5): while the lyrics are open, their own background over the player's.
          val lyricsGround = settings.lyricsPageBackground()
          val lyricsGroundT by animateFloatAsState(
@@ -792,7 +787,7 @@ index 767c6055..f4268279 100644
                              Spot(PlayerPart.SHUFFLE_REPEAT) { Icon(PrismIcons.Repeat, null, Modifier.size(16.dp), tint = Ink) }
                          }
 diff --git a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
-index 004c82bf..0aae171f 100644
+index 004c82bf..fc077373 100644
 --- a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 +++ b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 @@ -172,11 +172,22 @@ internal fun PlayerLayoutRows() {
@@ -823,15 +818,7 @@ index 004c82bf..0aae171f 100644
          PlayerBackground.GRADIENT -> SliderRow(
              tr(R.string.gradient_depth), s.view.gradientDepth, 0f..1f, ::percent, info = tr(R.string.gradient_depth_info), changed = ch("player_gradient_depth"),
          ) { prefs.setGradientDepth(it) }
-@@ -195,6 +206,7 @@ internal fun PlayerLayoutRows() {
-         }
-         else -> {}
-     }
-+    SwitchRow("Smooth out lines in the background", s.player.bgDither, info = "Adds a faint grain that hides the curved lines (banding) a dark, smooth background can show.") { prefs.setBgDither(it) }
-     PickListRow(tr(R.string.controls), TransportStyle.entries, s.transportStyle, { it.label }, changed = ch("transport_style")) { prefs.setTransportStyle(it) }
-     SwitchRow(tr(R.string.ring_on_the_play_button), s.view.playRing, info = tr(R.string.the_split_light_around_play_and_pause), changed = ch("play_ring")) { prefs.setPlayRing(it) }
-     PickCardsRow(
-@@ -292,6 +304,19 @@ internal fun PlayerCoverRows() {
+@@ -292,6 +303,19 @@ internal fun PlayerCoverRows() {
      SliderRow(
          tr(R.string.cover_corners), s.player.artCorners.toFloat(), 0f..32f, { artCornerWords(it.roundToInt()) }, steps = 7, changed = ch("player_art_corners"),
      ) { prefs.setPlayerArtCorners(it.roundToInt()) }
