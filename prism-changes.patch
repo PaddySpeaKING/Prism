@@ -1,5 +1,5 @@
 diff --git a/app/src/main/java/com/prism/music/data/prefs/Settings.kt b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
-index bb89434..989f059 100644
+index bb89434..e391fac 100644
 --- a/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 +++ b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 @@ -222,7 +222,7 @@ val LyricsStyle.motion: LyricsMotion get() = when (this) {
@@ -11,7 +11,7 @@ index bb89434..989f059 100644
  }
  
  /** Whether a Style moves lines timed only as a whole word by word (Karaoke, Bold card and Typewriter did). */
-@@ -684,6 +684,11 @@ data class PlayerPrefs(
+@@ -684,6 +684,14 @@ data class PlayerPrefs(
      val navBand: Boolean = true,
      /** #591 (1.8.8.5): the Vinyl layout's tonearm as it was, or with its head bent in toward the spindle as on a real turntable. */
      val tonearm: TonearmStyle = TonearmStyle.CLASSIC,
@@ -20,10 +20,13 @@ index bb89434..989f059 100644
 +    val wideCoverX: Int = 0,
 +    val wideCoverY: Int = 0,
 +    val wideCreditsGap: Int = 10,
++    /** My fork: a "Copy description" button in the tablet player (YouTube-ready text), and a 3-2-1 before a new song starts. */
++    val copyDescButton: Boolean = false,
++    val countdown: Boolean = false,
  )
  
  /** #591: the Vinyl layout's tonearm. */
-@@ -964,7 +969,7 @@ enum class PlayerPart(val label: String) {
+@@ -964,7 +972,7 @@ enum class PlayerPart(val label: String) {
      HANDLE(tr(R.string.handle_at_the_top)), FROM_ALBUM(tr(R.string.from_the_album)), COVER(tr(R.string.cover)),
      TITLE(tr(R.string.title)), ARTIST(tr(R.string.artist)), LIKE(tr(R.string.widget_like)), MENU(tr(R.string.song_menu)),
      LYRIC_LINE(tr(R.string.current_lyric)), PROGRESS(tr(R.string.progress_bar)), TIMES(tr(R.string.times)),
@@ -32,7 +35,7 @@ index bb89434..989f059 100644
      /** Shown only while Crossfade is on (Settings → Sound): the mark where the next song comes in, and the covers blending. */
      CROSSFADE_MARK(tr(R.string.crossfade_mark)), BLEND_COVERS(tr(R.string.cover_and_title_blend_too)),
      SHUFFLE_REPEAT(tr(R.string.shuffle_repeat)), VOLUME(tr(R.string.volume)), BUTTONS(tr(R.string.buttons)),
-@@ -972,7 +977,7 @@ enum class PlayerPart(val label: String) {
+@@ -972,7 +980,7 @@ enum class PlayerPart(val label: String) {
  
      companion object {
          /** The parts with no switch of their own before 1.8.0: hidden ones are kept by name in [PlayerParts.hidden]. */
@@ -41,7 +44,7 @@ index bb89434..989f059 100644
          /** Only on the player (and in the editor) while Crossfade is on. */
          val CROSSFADE = setOf(CROSSFADE_MARK, BLEND_COVERS)
      }
-@@ -2339,6 +2344,10 @@ class SettingsRepository(
+@@ -2339,6 +2347,12 @@ class SettingsRepository(
          val playerBackground = stringPreferencesKey("player_background")
          val playerBackdropShow = floatPreferencesKey("player_backdrop_show")
          val playerArtCorners = intPreferencesKey("player_art_corners")
@@ -49,10 +52,12 @@ index bb89434..989f059 100644
 +        val wideCoverX = intPreferencesKey("wide_cover_x")
 +        val wideCoverY = intPreferencesKey("wide_cover_y")
 +        val wideCreditsGap = intPreferencesKey("wide_credits_gap")
++        val copyDescButton = booleanPreferencesKey("copy_desc_button")
++        val countdown = booleanPreferencesKey("countdown_321")
          val transportStyle = stringPreferencesKey("transport_style")
          val coverSize = stringPreferencesKey("cover_size")
          val scrubberStyle = stringPreferencesKey("scrubber_style")
-@@ -3186,6 +3195,10 @@ class SettingsRepository(
+@@ -3186,6 +3200,12 @@ class SettingsRepository(
                  handle = p[K.playerHandle] ?: d.player.handle,
                  navBand = p[K.playerNavBand] ?: d.player.navBand,
                  tonearm = p.enum(K.vinylTonearmStyle, d.player.tonearm),
@@ -60,10 +65,12 @@ index bb89434..989f059 100644
 +                wideCoverX = (p[K.wideCoverX] ?: d.player.wideCoverX).coerceIn(-300, 300),
 +                wideCoverY = (p[K.wideCoverY] ?: d.player.wideCoverY).coerceIn(-300, 300),
 +                wideCreditsGap = (p[K.wideCreditsGap] ?: d.player.wideCreditsGap).coerceIn(0, 60),
++                copyDescButton = p[K.copyDescButton] ?: d.player.copyDescButton,
++                countdown = p[K.countdown] ?: d.player.countdown,
              ),
              tv = TvPrefs(
                  ambientMinutes = (p[K.tvAmbientMinutes] ?: d.tv.ambientMinutes).coerceIn(0, 60),
-@@ -3802,6 +3815,10 @@ class SettingsRepository(
+@@ -3802,6 +3822,12 @@ class SettingsRepository(
      fun setPlayerBackground(v: PlayerBackground) = edit { it[K.playerBackground] = v.name }
      fun setPlayerBackdropShow(v: Float) = edit { it[K.playerBackdropShow] = v }
      fun setPlayerArtCorners(v: Int) = edit { it[K.playerArtCorners] = v }
@@ -71,9 +78,65 @@ index bb89434..989f059 100644
 +    fun setWideCoverX(v: Int) = edit { it[K.wideCoverX] = v }
 +    fun setWideCoverY(v: Int) = edit { it[K.wideCoverY] = v }
 +    fun setWideCreditsGap(v: Int) = edit { it[K.wideCreditsGap] = v }
++    fun setCopyDescButton(v: Boolean) = edit { it[K.copyDescButton] = v }
++    fun setCountdown(v: Boolean) = edit { it[K.countdown] = v }
      fun setTransportStyle(v: TransportStyle) = edit { it[K.transportStyle] = v.name }
      fun setCoverSize(v: CoverSize) = edit { it[K.coverSize] = v.name }
      fun setScrubberStyle(v: ScrubberStyle) = edit { it[K.scrubberStyle] = v.name }
+diff --git a/app/src/main/java/com/prism/music/ui/player/DescriptionBuilder.kt b/app/src/main/java/com/prism/music/ui/player/DescriptionBuilder.kt
+new file mode 100644
+index 0000000..3ff95a7
+--- /dev/null
++++ b/app/src/main/java/com/prism/music/ui/player/DescriptionBuilder.kt
+@@ -0,0 +1,48 @@
++package com.prism.music.ui.player
++
++import com.prism.music.data.lyrics.LyricLine
++
++/** My fork: builds a YouTube-ready description (title, lyrics in sections, hashtags, tags) from the lyrics Prism has loaded. */
++object DescriptionBuilder {
++    private fun hashtag(s: String) = "#" + s.filter { it.isLetterOrDigit() }
++    private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() || it == ' ' }.trim()
++    private fun tagText(s: String) = s.lowercase().replace(",", "").replace("\"", "").trim().trimEnd('.', '!', '?', ';', ':')
++
++    fun build(title: String, artist: String, lines: List<LyricLine>, bestStartMs: Long?): String {
++        val sung = lines.filter { !it.isGap && it.text.isNotBlank() }
++        // Sections: a new one after an instrumental break or a long silence (5 s+) between lines.
++        val sections = ArrayList<MutableList<LyricLine>>()
++        var prev: LyricLine? = null
++        for (l in lines) {
++            if (l.isGap || l.text.isBlank()) { prev = null; if (sections.lastOrNull()?.isNotEmpty() == true) sections.add(ArrayList()); continue }
++            val p = prev
++            val far = p != null && l.timeMs > 0 && p.timeMs > 0 && l.timeMs - (if (p.endMs > 0) p.endMs else p.timeMs) > 5000
++            if (sections.isEmpty() || far) sections.add(ArrayList())
++            sections.last().add(l)
++            prev = l
++        }
++        sections.removeAll { it.isEmpty() }
++        val keys = sections.map { sec -> sec.joinToString(" ") { norm(it.text) } }
++        val out = StringBuilder()
++        out.append("$artist - $title (Lyrics)\n\n")
++        var verse = 0
++        sections.forEachIndexed { i, sec ->
++            if (sections.size > 1) {
++                val label = if (keys.count { it == keys[i] } > 1) "Chorus" else "Verse ${++verse}"
++                out.append("[$label]\n")
++            }
++            sec.forEach { out.append(it.text.trim()).append('\n') }
++            out.append('\n')
++        }
++        out.append("${hashtag(artist)} ${hashtag(title)} #Lyrics\n\n")
++        // Hook lines: from the best part if known, else the most repeated lines.
++        val hook: List<String> = run {
++            val fromBest = if (bestStartMs != null) sung.filter { it.timeMs >= bestStartMs }.take(4).map { it.text } else emptyList()
++            if (fromBest.isNotEmpty()) fromBest
++            else sung.groupBy { norm(it.text) }.values.filter { it.size > 1 }.sortedByDescending { it.size }.take(4).map { it.first().text }
++        }
++        val tags = (listOf(artist.lowercase(), title.lowercase(), "lyrics") + hook.map { tagText(it) }).filter { it.isNotBlank() }.distinct()
++        out.append("Tags : ").append(tags.joinToString(", "))
++        return out.toString()
++    }
++}
 diff --git a/app/src/main/java/com/prism/music/ui/player/LyricStyles.kt b/app/src/main/java/com/prism/music/ui/player/LyricStyles.kt
 index 87b6225..6e8fc95 100644
 --- a/app/src/main/java/com/prism/music/ui/player/LyricStyles.kt
@@ -307,10 +370,29 @@ index 5bea501..455e360 100644
                          transformOrigin = TransformOrigin(
                              when { centred && !line.alignEnd -> 0.5f; line.alignEnd != rtl -> 1f; else -> 0f }, 0.5f,
 diff --git a/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt b/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
-index c15a3d0..91b0ad3 100644
+index c15a3d0..43a50f6 100644
 --- a/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
-@@ -203,10 +203,15 @@ internal fun WidePlayerContent(
+@@ -120,6 +120,18 @@ internal fun WidePlayerContent(
+     val window = LocalWindowLayout.current
+     val density = LocalDensity.current
+ 
++    // My fork: 3-2-1 before a song that has just started (Settings → Player → Cover).
++    var countNow by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
++    androidx.compose.runtime.LaunchedEffect(song.id) {
++        if (settings.player.countdown && pc.isPlaying.value && pc.lyricPosition < 3000) {
++            pc.togglePlay()
++            kotlinx.coroutines.delay(250)
++            pc.seekTo(0)
++            for (n in 3 downTo 1) { countNow = n; kotlinx.coroutines.delay(1000) }
++            countNow = 0
++            if (!pc.isPlaying.value) pc.togglePlay()
++        }
++    }
+     val pastStart by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { position.value > 3000 } }
+     val deck: @Composable (short: Boolean) -> Unit = { short ->
+         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+@@ -203,10 +215,19 @@ internal fun WidePlayerContent(
                      }
                  } else {
                      BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -323,13 +405,17 @@ index c15a3d0..91b0ad3 100644
 +                            Spacer(Modifier.height(pl.wideCreditsGap.dp))
 +                            Box(Modifier.width(side)) { PlayerCredits(song, onMore, onCollapse) }
 +                        }
++                        if (countNow > 0) androidx.compose.material3.Text(
++                            countNow.toString(), color = Color.White, fontSize = 120.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
++                            modifier = Modifier.align(Alignment.Center),
++                        )
                      }
 -                    Spacer(Modifier.height(16.dp))
 -                    PlayerCredits(song, onMore, onCollapse)
                  }
                  Spacer(Modifier.height(if (short) 4.dp else 10.dp))
                  deck(short)
-@@ -216,7 +221,7 @@ internal fun WidePlayerContent(
+@@ -216,11 +237,29 @@ internal fun WidePlayerContent(
  
          // ---------------- Lyrics / Up next / Stats
          Column(Modifier.weight(if (window.shortLandscape) 0.5f else 0.54f).fillMaxHeight().padding(start = 8.dp, end = 24.dp, top = 8.dp)) {
@@ -338,7 +424,29 @@ index c15a3d0..91b0ad3 100644
              Crossfade(pane, Modifier.weight(1f).fillMaxWidth(), animationSpec = tween(220), label = "pane") { p ->
                  when (p) {
                      PlayerPane.LYRICS -> Column(Modifier.fillMaxSize()) {
-@@ -255,18 +260,23 @@ private fun WideCover(
+                         LyricsPanel(lyricsState, isPlaying && !covered, controlsOpen = true, onRevealControls = {}, onHideControls = {}, modifier = Modifier.weight(1f).fillMaxWidth(), lyricsGround = false, onChangeSource = onLyricsSource)
++                        if (settings.player.copyDescButton) {
++                            val ctx = androidx.compose.ui.platform.LocalContext.current
++                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
++                                androidx.compose.material3.TextButton(onClick = {
++                                    val ls = lyricsState.lines
++                                    if (ls.isEmpty()) {
++                                        android.widget.Toast.makeText(ctx, "No lyrics loaded yet", android.widget.Toast.LENGTH_SHORT).show()
++                                    } else {
++                                        val best = c.bestParts.current.value?.takeIf { it.songId == song.id }?.startMs
++                                        val artist = song.artists.joinToString(", ") { it.name }
++                                        val text = DescriptionBuilder.build(song.title, artist, ls, best)
++                                        val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
++                                        cm.setPrimaryClip(android.content.ClipData.newPlainText("description", text))
++                                        android.widget.Toast.makeText(ctx, "Copied", android.widget.Toast.LENGTH_SHORT).show()
++                                    }
++                                }) { androidx.compose.material3.Text("Copy description", color = Color.White.copy(alpha = 0.8f)) }
++                            }
++                        }
+                         LyricsButtonsRow(song, lyricsState, onChangeSource = onLyricsSource, onNeedsDownload = onSingNeedsDownload)
+                         Spacer(Modifier.height(10.dp))
+                     }
+@@ -255,18 +294,23 @@ private fun WideCover(
      var canvasCover by remember(canvas) { mutableFloatStateOf(0f) }
      val seekStep = settings.doubleTapSeekSeconds
      val shape = RoundedCornerShape(settings.player.artCorners.dp)
@@ -394,10 +502,10 @@ index 767c605..f426827 100644
                              Spot(PlayerPart.SHUFFLE_REPEAT) { Icon(PrismIcons.Repeat, null, Modifier.size(16.dp), tint = Ink) }
                          }
 diff --git a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
-index 004c82b..19ed85b 100644
+index 004c82b..cb48d61 100644
 --- a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 +++ b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
-@@ -292,6 +292,11 @@ internal fun PlayerCoverRows() {
+@@ -292,6 +292,13 @@ internal fun PlayerCoverRows() {
      SliderRow(
          tr(R.string.cover_corners), s.player.artCorners.toFloat(), 0f..32f, { artCornerWords(it.roundToInt()) }, steps = 7, changed = ch("player_art_corners"),
      ) { prefs.setPlayerArtCorners(it.roundToInt()) }
@@ -405,6 +513,8 @@ index 004c82b..19ed85b 100644
 +    SliderRow("Cover size (tablet)", s.player.wideCoverPct.toFloat(), 40f..100f, { "${it.roundToInt()}%" }) { prefs.setWideCoverPct(it.roundToInt()) }
 +    SliderRow("Cover left / right (tablet)", s.player.wideCoverX.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setWideCoverX(it.roundToInt()) }
 +    SliderRow("Cover up / down (tablet)", s.player.wideCoverY.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setWideCoverY(it.roundToInt()) }
++    SwitchRow("Copy description button (tablet)", s.player.copyDescButton, info = "Shows a button by the lyrics that copies a YouTube-ready description.") { prefs.setCopyDescButton(it) }
++    SwitchRow("3-2-1 countdown before a song (tablet)", s.player.countdown, info = "Turn on while recording a video; off for normal listening.") { prefs.setCountdown(it) }
 +    SliderRow("Gap between cover and title (tablet)", s.player.wideCreditsGap.toFloat(), 0f..60f, { "${it.roundToInt()} dp" }) { prefs.setWideCreditsGap(it.roundToInt()) }
      // The player cover's shape has its one home here (plan §2.6).
      PickCardsRow(
