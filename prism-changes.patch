@@ -170,7 +170,7 @@ index 3f58f07b..358ce305 100644
          if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) _jumps.value++
      }
 diff --git a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
-index 8f8f308b..b8a85095 100644
+index 8f8f308b..95d223e0 100644
 --- a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
 @@ -240,6 +240,11 @@ fun ArtworkMeshBackdrop(
@@ -274,26 +274,40 @@ index 8f8f308b..b8a85095 100644
              }
              // As Modifier.blur(radius) is made (clamped edges, clipped to its bounds), its effect set only while the
              // pictures aren't there: a layer with no effect is no offscreen picture and no blur pass.
-@@ -416,7 +483,7 @@ internal fun bakeMeshBlur(mesh: ArtworkMesh, width: Int, height: Int, seamPx: In
+@@ -416,10 +483,17 @@ internal fun bakeMeshBlur(mesh: ArtworkMesh, width: Int, height: Int, seamPx: In
      val bmp = img.asAndroidBitmap()
      val px = IntArray(sw * sh)
      bmp.getPixels(px, 0, sw, 0, 0, sw, sh)
 -    gaussianBlur(px, sw, sh, sigma * kx, sigma * ky)
-+    gaussianBlurDithered(px, sw, sh, sigma * kx, sigma * ky)
-     bmp.setPixels(px, 0, sw, 0, 0, sw, sh)
-     bmp.prepareToDraw()
-     return img
-@@ -453,6 +520,48 @@ internal fun gaussianBlur(px: IntArray, w: Int, h: Int, sx: Float, sy: Float) {
+-    bmp.setPixels(px, 0, sw, 0, 0, sw, sh)
+-    bmp.prepareToDraw()
+-    return img
++    // My fork: blurred at the small size (as before), then made at no less than half the screen's size, with fine noise
++    // added before it is rounded (see [blurDitheredUp]): no bands, and a grain too fine to see.
++    val outStep = minOf(step, 2)
++    val ow = ((width + outStep - 1) / outStep).coerceAtLeast(1)
++    val oh = ((height + outStep - 1) / outStep).coerceAtLeast(1)
++    val made = blurDitheredUp(px, sw, sh, sigma * kx, sigma * ky, ow, oh)
++    val result = ImageBitmap(ow, oh)
++    val resultBmp = result.asAndroidBitmap()
++    resultBmp.setPixels(made, 0, ow, 0, 0, ow, oh)
++    resultBmp.prepareToDraw()
++    return result
+ }
+ 
+ /** A Gaussian blur of opaque [px] ([w] × [h]) in place, [sx] / [sy] its sigmas across and down, its edges clamped. */
+@@ -453,6 +527,71 @@ internal fun gaussianBlur(px: IntArray, w: Int, h: Int, sx: Float, sy: Float) {
      pass(tmp, px, kernel(sy), false)
  }
  
 +/**
-+ * My fork: [gaussianBlur] kept in decimals until the very end, where it rounds each pixel to a whole brightness level with a
-+ * little noise added first (up to one level either way, the same on all three colors). A slow dark gradient rounded without
-+ * the noise is a staircase of flat bands (curved lines on the screen); with it the levels mix and the lines are gone.
-+ * The noise has to be added here: added after the picture is drawn, it only makes the bands noisy.
++ * My fork: [gaussianBlur] kept in decimals, then drawn out to [outW] × [outH] (smoothly) and rounded to whole brightness
++ * levels with a little noise added first, up to half a level either way, the same on all three colors. A slow dark
++ * gradient rounded without noise is a staircase of flat bands (curved lines on the screen); with it the levels mix and the
++ * lines are gone. The noise is made at the larger size so its grain is fine (a coarse grain shows as dots), and it has to
++ * be added here: added after the picture is drawn, it only makes the bands noisy.
 + */
-+internal fun gaussianBlurDithered(px: IntArray, w: Int, h: Int, sx: Float, sy: Float) {
++internal fun blurDitheredUp(px: IntArray, w: Int, h: Int, sx: Float, sy: Float, outW: Int, outH: Int): IntArray {
 +    fun kernel(sigma: Float): FloatArray {
 +        if (sigma < 0.1f) return floatArrayOf(1f)
 +        val r = kotlin.math.ceil(3 * sigma).toInt()
@@ -302,7 +316,7 @@ index 8f8f308b..b8a85095 100644
 +        for (i in k.indices) k[i] /= sum
 +        return k
 +    }
-+    val n = px.size
++    val n = w * h
 +    val rAcross = FloatArray(n); val gAcross = FloatArray(n); val bAcross = FloatArray(n)
 +    val kx = kernel(sx); val halfX = kx.size / 2
 +    for (y in 0 until h) for (x in 0 until w) {
@@ -314,8 +328,8 @@ index 8f8f308b..b8a85095 100644
 +        }
 +        rAcross[y * w + x] = rr; gAcross[y * w + x] = gg; bAcross[y * w + x] = bb
 +    }
++    val rBlur = FloatArray(n); val gBlur = FloatArray(n); val bBlur = FloatArray(n)
 +    val ky = kernel(sy); val halfY = ky.size / 2
-+    val rnd = java.util.Random(11)
 +    for (x in 0 until w) for (y in 0 until h) {
 +        var rr = 0f; var gg = 0f; var bb = 0f
 +        for (i in ky.indices) {
@@ -323,10 +337,32 @@ index 8f8f308b..b8a85095 100644
 +            val f = ky[i]
 +            rr += f * rAcross[at]; gg += f * gAcross[at]; bb += f * bAcross[at]
 +        }
-+        // Triangular noise, -1 to +1 level.
-+        val noise = rnd.nextFloat() + rnd.nextFloat() - 1f
-+        px[y * w + x] = argb((rr + noise).roundToInt().coerceIn(0, 255), (gg + noise).roundToInt().coerceIn(0, 255), (bb + noise).roundToInt().coerceIn(0, 255))
++        rBlur[y * w + x] = rr; gBlur[y * w + x] = gg; bBlur[y * w + x] = bb
 +    }
++    val out = IntArray(outW * outH)
++    val rnd = java.util.Random(11)
++    val fx = w.toFloat() / outW; val fy = h.toFloat() / outH
++    for (oy in 0 until outH) {
++        val gy = ((oy + 0.5f) * fy - 0.5f).coerceIn(0f, (h - 1).toFloat())
++        val y0 = gy.toInt(); val y1 = minOf(y0 + 1, h - 1); val ty = gy - y0
++        for (ox in 0 until outW) {
++            val gx = ((ox + 0.5f) * fx - 0.5f).coerceIn(0f, (w - 1).toFloat())
++            val x0 = gx.toInt(); val x1 = minOf(x0 + 1, w - 1); val tx = gx - x0
++            val noise = rnd.nextFloat() - 0.5f
++            out[oy * outW + ox] = argb(
++                (bilerp(rBlur, w, x0, x1, y0, y1, tx, ty) + noise).roundToInt().coerceIn(0, 255),
++                (bilerp(gBlur, w, x0, x1, y0, y1, tx, ty) + noise).roundToInt().coerceIn(0, 255),
++                (bilerp(bBlur, w, x0, x1, y0, y1, tx, ty) + noise).roundToInt().coerceIn(0, 255),
++            )
++        }
++    }
++    return out
++}
++
++private fun bilerp(a: FloatArray, w: Int, x0: Int, x1: Int, y0: Int, y1: Int, tx: Float, ty: Float): Float {
++    val top = a[y0 * w + x0] * (1f - tx) + a[y0 * w + x1] * tx
++    val bottom = a[y1 * w + x0] * (1f - tx) + a[y1 * w + x1] * tx
++    return top * (1f - ty) + bottom * ty
 +}
 +
  /**
