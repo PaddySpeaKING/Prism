@@ -83,6 +83,47 @@ index bb89434..e391fac 100644
      fun setTransportStyle(v: TransportStyle) = edit { it[K.transportStyle] = v.name }
      fun setCoverSize(v: CoverSize) = edit { it[K.coverSize] = v.name }
      fun setScrubberStyle(v: ScrubberStyle) = edit { it[K.scrubberStyle] = v.name }
+diff --git a/app/src/main/java/com/prism/music/playback/PlayerConnection.kt b/app/src/main/java/com/prism/music/playback/PlayerConnection.kt
+index 3f58f07..358ce30 100644
+--- a/app/src/main/java/com/prism/music/playback/PlayerConnection.kt
++++ b/app/src/main/java/com/prism/music/playback/PlayerConnection.kt
+@@ -1493,7 +1493,36 @@ class PlayerConnection(private val context: Context, private val c: AppContainer
+     /** Moves on with every seek or jump of the playhead (the web remote sends its new place at once). */
+     val jumps: StateFlow<Int> = _jumps
+ 
++    // My fork: a 3-2-1 before every song that starts (Settings → Player → 3-2-1 countdown). The song is held at once, so it never plays first.
++    private val _countdown = MutableStateFlow(0)
++    val countdown: StateFlow<Int> = _countdown
++    private var countdownJob: kotlinx.coroutines.Job? = null
++    private var resumeNoCount = false
++
++    private fun maybeCountdown(p: Player, events: Player.Events) {
++        if (!events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAY_WHEN_READY_CHANGED)) return
++        if (!c.settings.current.player.countdown) return
++        if (resumeNoCount) { if (p.playWhenReady) resumeNoCount = false; return }
++        if (countdownJob?.isActive == true) {
++            // Skipped to another song during the count: start the count again for that one.
++            if (!events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) return
++        }
++        if (!p.playWhenReady || p.playbackState == Player.STATE_IDLE || p.currentMediaItem == null) return
++        if (p.currentPosition > 1500) return
++        p.pause()
++        countdownJob?.cancel()
++        countdownJob = scope.launch {
++            try {
++                if (p.currentPosition != 0L) p.seekTo(0)
++                for (n in 3 downTo 1) { _countdown.value = n; kotlinx.coroutines.delay(1000) }
++            } finally { _countdown.value = 0 }
++            resumeNoCount = true
++            p.play()
++        }
++    }
++
+     override fun onEvents(player: Player, events: Player.Events) {
++        maybeCountdown(player, events)
+         refresh()
+         if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) _jumps.value++
+     }
 diff --git a/app/src/main/java/com/prism/music/ui/player/DescriptionBuilder.kt b/app/src/main/java/com/prism/music/ui/player/DescriptionBuilder.kt
 new file mode 100644
 index 0000000..3ff95a7
@@ -188,7 +229,7 @@ index f8135e9..5dd222b 100644
                  Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
                      CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(if (compact) 30.dp else 38.dp))
 diff --git a/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt b/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
-index 5bea501..455e360 100644
+index 5bea501..9f976d8 100644
 --- a/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
 @@ -152,7 +152,7 @@ internal fun lyricLineLift(settleAt: Float, lineHeight: Float, viewport: Float):
@@ -369,30 +410,42 @@ index 5bea501..455e360 100644
                          scaleX = lineScale; scaleY = lineScale
                          transformOrigin = TransformOrigin(
                              when { centred && !line.alignEnd -> 0.5f; line.alignEnd != rtl -> 1f; else -> 0f }, 0.5f,
+@@ -1434,20 +1508,7 @@ fun LyricsPanel(
+             }
+         }
+         item {
+-            // Where the lyrics come from, where Apple puts the songwriters (1.7.8, V): a tap picks another source.
+-            Row(
+-                Modifier.padding(top = 20.dp).then(
+-                    if (onChangeSource == null) Modifier
+-                    else Modifier.clip(CircleShape).clickable(onClickLabel = tr(R.string.change_lyrics_source), onClick = onChangeSource).padding(vertical = 6.dp, horizontal = 2.dp),
+-                ),
+-                verticalAlignment = Alignment.CenterVertically,
+-            ) {
+-                Text(
+-                    tr(R.string.lyrics_from, state.lyrics?.source?.label ?: "—") + if (state.lyrics?.wordSynced == true) " " + tr(R.string.karaoke).trimStart() else "",
+-                    style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.4f),
+-                )
+-                if (onChangeSource != null) Icon(PrismIcons.ChevronRight, null, Modifier.padding(start = 2.dp).size(14.dp), tint = Color.White.copy(alpha = 0.3f))
+-            }
++            // My fork: the "Lyrics from …" footer is gone (the source can still be changed from the source button).
+             // Japanese kanji were spelled out by Google (no reading data yet): offer the proper readings.
+             val needsJapanese by c.romanizer.needsJapanese.collectAsState()
+             val models by c.models.states.collectAsState()
 diff --git a/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt b/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
-index c15a3d0..43a50f6 100644
+index c15a3d0..dfa56a0 100644
 --- a/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
-@@ -120,6 +120,18 @@ internal fun WidePlayerContent(
+@@ -120,6 +120,8 @@ internal fun WidePlayerContent(
      val window = LocalWindowLayout.current
      val density = LocalDensity.current
  
-+    // My fork: 3-2-1 before a song that has just started (Settings → Player → Cover).
-+    var countNow by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-+    androidx.compose.runtime.LaunchedEffect(song.id) {
-+        if (settings.player.countdown && pc.isPlaying.value && pc.lyricPosition < 3000) {
-+            pc.togglePlay()
-+            kotlinx.coroutines.delay(250)
-+            pc.seekTo(0)
-+            for (n in 3 downTo 1) { countNow = n; kotlinx.coroutines.delay(1000) }
-+            countNow = 0
-+            if (!pc.isPlaying.value) pc.togglePlay()
-+        }
-+    }
++    // My fork: the 3-2-1 itself runs in the player connection; this only draws it.
++    val countNow by pc.countdown.collectAsState()
      val pastStart by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { position.value > 3000 } }
      val deck: @Composable (short: Boolean) -> Unit = { short ->
          Column(horizontalAlignment = Alignment.CenterHorizontally) {
-@@ -203,10 +215,19 @@ internal fun WidePlayerContent(
+@@ -203,10 +205,19 @@ internal fun WidePlayerContent(
                      }
                  } else {
                      BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -415,7 +468,7 @@ index c15a3d0..43a50f6 100644
                  }
                  Spacer(Modifier.height(if (short) 4.dp else 10.dp))
                  deck(short)
-@@ -216,11 +237,29 @@ internal fun WidePlayerContent(
+@@ -216,11 +227,29 @@ internal fun WidePlayerContent(
  
          // ---------------- Lyrics / Up next / Stats
          Column(Modifier.weight(if (window.shortLandscape) 0.5f else 0.54f).fillMaxHeight().padding(start = 8.dp, end = 24.dp, top = 8.dp)) {
@@ -446,7 +499,7 @@ index c15a3d0..43a50f6 100644
                          LyricsButtonsRow(song, lyricsState, onChangeSource = onLyricsSource, onNeedsDownload = onSingNeedsDownload)
                          Spacer(Modifier.height(10.dp))
                      }
-@@ -255,18 +294,23 @@ private fun WideCover(
+@@ -255,18 +284,23 @@ private fun WideCover(
      var canvasCover by remember(canvas) { mutableFloatStateOf(0f) }
      val seekStep = settings.doubleTapSeekSeconds
      val shape = RoundedCornerShape(settings.player.artCorners.dp)
