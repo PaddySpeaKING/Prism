@@ -489,7 +489,7 @@ index f8135e98..5dd222bd 100644
                  Box(Modifier.size(playTouch), contentAlignment = Alignment.Center) {
                      CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(if (compact) 30.dp else 38.dp))
 diff --git a/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt b/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
-index 5bea501b..f31b90a3 100644
+index 5bea501b..ada13795 100644
 --- a/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
 @@ -152,7 +152,7 @@ internal fun lyricLineLift(settleAt: Float, lineHeight: Float, viewport: Float):
@@ -716,6 +716,30 @@ index 5bea501b..f31b90a3 100644
              // Japanese kanji were spelled out by Google (no reading data yet): offer the proper readings.
              val needsJapanese by c.romanizer.needsJapanese.collectAsState()
              val models by c.models.states.collectAsState()
+@@ -1502,9 +1565,12 @@ private fun GapDots(
+     line: LyricLine, until: Long, clock: State<Long>, active: Boolean, alpha: Float,
+     centred: Boolean = false, note: Boolean = false, onClick: () -> Unit,
+ ) {
+-    val swell by animateFloatAsState(if (active) 1f else 0f, tween(if (active) 400 else 350, easing = LYRIC_EASING), label = "gap")
++    // My fork: a softer fade in and out (the row itself keeps its size, below).
++    val swell by animateFloatAsState(if (active) 1f else 0f, tween(if (active) 650 else 500, easing = LYRIC_EASING), label = "gap")
+     // Where the lines sit (#158: with centered lyrics the dots stayed on the left), growing from that side.
+-    Box(Modifier.fillMaxWidth().height(54.dp * swell), contentAlignment = if (centred) Alignment.Center else Alignment.CenterStart) {
++    // My fork: the room is kept whether or not the marker shows. Growing it from nothing pushed every line below it down,
++    // just as the list was moving them up to the sung line: the lines jumped up and down.
++    Box(Modifier.fillMaxWidth().height(54.dp), contentAlignment = if (centred) Alignment.Center else Alignment.CenterStart) {
+         Box(
+             Modifier
+                 .clip(RoundedCornerShape(10.dp))
+@@ -1512,7 +1578,7 @@ private fun GapDots(
+                 .padding(10.dp)
+                 .size(width = if (note) 22.dp else 50.dp, height = if (note) 22.dp else 12.dp)
+                 .graphicsLayer {
+-                    val g = 0.7f + 0.3f * swell
++                    val g = 0.85f + 0.15f * swell
+                     scaleX = g; scaleY = g
+                     transformOrigin = TransformOrigin(if (centred) 0.5f else 0f, 0.5f)
+                     this.alpha = alpha * swell
 diff --git a/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt b/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
 index c15a3d07..20dd55c2 100644
 --- a/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
