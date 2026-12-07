@@ -1,5 +1,5 @@
 diff --git a/app/src/main/java/com/prism/music/data/prefs/Settings.kt b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
-index bb89434..39b9549 100644
+index bb89434..f948555 100644
 --- a/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 +++ b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 @@ -222,7 +222,7 @@ val LyricsStyle.motion: LyricsMotion get() = when (this) {
@@ -11,7 +11,7 @@ index bb89434..39b9549 100644
  }
  
  /** Whether a Style moves lines timed only as a whole word by word (Karaoke, Bold card and Typewriter did). */
-@@ -684,8 +684,54 @@ data class PlayerPrefs(
+@@ -684,8 +684,124 @@ data class PlayerPrefs(
      val navBand: Boolean = true,
      /** #591 (1.8.8.5): the Vinyl layout's tonearm as it was, or with its head bent in toward the spindle as on a real turntable. */
      val tonearm: TonearmStyle = TonearmStyle.CLASSIC,
@@ -34,6 +34,49 @@ index bb89434..39b9549 100644
 +    val inkReveal: InkReveal = InkReveal.WORD,
 +    val inkRevealMs: Int = 260,
 +    val inkCoverFade: Boolean = true,
++    val inkCoverShow: Boolean = true,
++    val inkCoverStyle: InkCoverStyle = InkCoverStyle.PEN,
++    val inkCoverTone: InkTone = InkTone.BLACK,
++    val inkCoverSize: Float = 1f,
++    val inkCoverX: Int = 0,
++    val inkCoverY: Int = 0,
++    val inkCoverTilt: Float = 0f,
++    val inkCoverOpacity: Float = 1f,
++    val inkCoverFlipH: Boolean = false,
++    val inkCoverInvert: Boolean = false,
++    val inkCoverInk: Float = 1f,
++    val inkCoverHatch: Float = 1f,
++    val inkCoverHatchGap: Int = 5,
++    val inkCoverOutline: Float = 1f,
++    val inkCoverFadeSize: Float = 0.44f,
++    val inkCoverShake: Float = 1f,
++    val inkCoverFrame: Boolean = true,
++    val inkCoverFrameWidth: Float = 1f,
++    val inkCoverFrameRough: Float = 1f,
++    val inkCoverBoil: Boolean = true,
++    val inkCoverMotion: InkMotion = InkMotion.NONE,
++    val inkCoverMotionSpeed: Float = 1f,
++    val inkCoverMotionAmount: Float = 1f,
++    val inkRecordShow: Boolean = true,
++    val inkRecordStyle: InkRecordStyle = InkRecordStyle.SCRIBBLE,
++    val inkRecordTone: InkTone = InkTone.BLACK,
++    val inkRecordSize: Float = 1f,
++    val inkRecordOut: Float = 1.205f,
++    val inkRecordY: Float = 0f,
++    val inkRecordInFront: Boolean = false,
++    val inkRecordGrooves: Int = 75,
++    val inkRecordGrooveWidth: Float = 1f,
++    val inkRecordRough: Float = 1f,
++    val inkRecordShake: Float = 1f,
++    val inkRecordLabelStyle: InkLabelStyle = InkLabelStyle.WHITE,
++    val inkRecordLabel: Float = 0.35f,
++    val inkRecordHole: Float = 1f,
++    val inkRecordSpin: InkSpin = InkSpin.OFF,
++    val inkRecordSpinSpeed: Float = 30f,
++    val inkRecordSpinReverse: Boolean = false,
++    val inkRecordSlide: Boolean = false,
++    val inkRecordSlideAmount: Float = 0.35f,
++    val hideNavPill: Boolean = false,
 +    /** My fork: the tablet player's lyrics area (gaps in dp, up/down in dp), every line kept on one side. */
 +    val lyricsLeftGap: Int = 48,
 +    val lyricsRightGap: Int = 48,
@@ -58,6 +101,33 @@ index bb89434..39b9549 100644
 +    WORD("Word by word"), FADE("Word by word, fading in"), RISE("Rising"), SETTLE("Settling"), LETTERS("Letter by letter"),
 +}
 +
++/** My fork: how the ink player's cover is turned into a drawing. */
++enum class InkCoverStyle(val label: String) {
++    PEN("Pen and ink"), SKETCH("Pen sketch"), STENCIL("Stencil"), OUTLINE("Outline only"), PLAIN("Plain cover, no ink"),
++}
++
++/** My fork: the colours the ink player's pen can draw in. */
++enum class InkTone(val label: String, val argb: Long) {
++    BLACK("Black", 0xFF000000), BLUE_BLACK("Blue-black", 0xFF0B1B3F), SEPIA("Sepia", 0xFF3E2A18), RED("Red", 0xFF8E1B1B),
++    BLUE("Blue", 0xFF1546A0), GREEN("Green", 0xFF1D5A34), PURPLE("Purple", 0xFF4A1E7A),
++}
++
++/** My fork: how the ink player's cover moves on its own. */
++enum class InkMotion(val label: String) {
++    NONE("Still"), FLOAT("Gentle float"), SWAY("Sway"), BREATHE("Breathe"), WOBBLE("Wobble"), ORBIT("Slow orbit"),
++}
++
++/** My fork: how the ink player's record is drawn. */
++enum class InkRecordStyle(val label: String) {
++    SCRIBBLE("Scribbled grooves"), RINGS("Hand-drawn rings"), SOLID("Solid, no grooves"), OUTLINE("Outline only"),
++}
++
++/** My fork: what the record's label looks like. */
++enum class InkLabelStyle(val label: String) { WHITE("White label"), COVER("The cover in the label"), LINED("White label with lines") }
++
++/** My fork: when the ink player's record spins. */
++enum class InkSpin(val label: String) { OFF("Still"), PLAYING("Spins while playing"), ALWAYS("Always spinning") }
++
 +/** My fork: the ways the player's color mesh can move. */
 +enum class MeshMotion(val label: String) {
 +    DRIFT("Drift"), SWAY("Sway"), BREATHE("Breathe"), TILT("Slow tilt"), FIGURE8("Figure 8"), SWIRL("Swirl"), SWEEP("Sweep"), AURORA("Aurora"),
@@ -66,7 +136,7 @@ index bb89434..39b9549 100644
  /** #591: the Vinyl layout's tonearm. */
  enum class TonearmStyle(val label: String) { CLASSIC(tr(R.string.tonearm_classic)), TURNTABLE(tr(R.string.tonearm_turntable)) }
  /**
-@@ -964,7 +1010,7 @@ enum class PlayerPart(val label: String) {
+@@ -964,7 +1080,7 @@ enum class PlayerPart(val label: String) {
      HANDLE(tr(R.string.handle_at_the_top)), FROM_ALBUM(tr(R.string.from_the_album)), COVER(tr(R.string.cover)),
      TITLE(tr(R.string.title)), ARTIST(tr(R.string.artist)), LIKE(tr(R.string.widget_like)), MENU(tr(R.string.song_menu)),
      LYRIC_LINE(tr(R.string.current_lyric)), PROGRESS(tr(R.string.progress_bar)), TIMES(tr(R.string.times)),
@@ -75,7 +145,7 @@ index bb89434..39b9549 100644
      /** Shown only while Crossfade is on (Settings → Sound): the mark where the next song comes in, and the covers blending. */
      CROSSFADE_MARK(tr(R.string.crossfade_mark)), BLEND_COVERS(tr(R.string.cover_and_title_blend_too)),
      SHUFFLE_REPEAT(tr(R.string.shuffle_repeat)), VOLUME(tr(R.string.volume)), BUTTONS(tr(R.string.buttons)),
-@@ -972,7 +1018,7 @@ enum class PlayerPart(val label: String) {
+@@ -972,7 +1088,7 @@ enum class PlayerPart(val label: String) {
  
      companion object {
          /** The parts with no switch of their own before 1.8.0: hidden ones are kept by name in [PlayerParts.hidden]. */
@@ -84,7 +154,7 @@ index bb89434..39b9549 100644
          /** Only on the player (and in the editor) while Crossfade is on. */
          val CROSSFADE = setOf(CROSSFADE_MARK, BLEND_COVERS)
      }
-@@ -2339,6 +2385,31 @@ class SettingsRepository(
+@@ -2339,6 +2455,74 @@ class SettingsRepository(
          val playerBackground = stringPreferencesKey("player_background")
          val playerBackdropShow = floatPreferencesKey("player_backdrop_show")
          val playerArtCorners = intPreferencesKey("player_art_corners")
@@ -104,6 +174,49 @@ index bb89434..39b9549 100644
 +        val inkReveal = stringPreferencesKey("ink_reveal")
 +        val inkRevealMs = intPreferencesKey("ink_reveal_ms")
 +        val inkCoverFade = booleanPreferencesKey("ink_cover_fade")
++        val inkCoverShow = booleanPreferencesKey("ink_cover_show")
++        val inkCoverStyle = stringPreferencesKey("ink_cover_style")
++        val inkCoverTone = stringPreferencesKey("ink_cover_tone")
++        val inkCoverSize = floatPreferencesKey("ink_cover_size")
++        val inkCoverX = intPreferencesKey("ink_cover_x")
++        val inkCoverY = intPreferencesKey("ink_cover_y")
++        val inkCoverTilt = floatPreferencesKey("ink_cover_tilt")
++        val inkCoverOpacity = floatPreferencesKey("ink_cover_opacity")
++        val inkCoverFlipH = booleanPreferencesKey("ink_cover_flip_h")
++        val inkCoverInvert = booleanPreferencesKey("ink_cover_invert")
++        val inkCoverInk = floatPreferencesKey("ink_cover_ink")
++        val inkCoverHatch = floatPreferencesKey("ink_cover_hatch")
++        val inkCoverHatchGap = intPreferencesKey("ink_cover_hatch_gap")
++        val inkCoverOutline = floatPreferencesKey("ink_cover_outline")
++        val inkCoverFadeSize = floatPreferencesKey("ink_cover_fade_size")
++        val inkCoverShake = floatPreferencesKey("ink_cover_shake")
++        val inkCoverFrame = booleanPreferencesKey("ink_cover_frame")
++        val inkCoverFrameWidth = floatPreferencesKey("ink_cover_frame_width")
++        val inkCoverFrameRough = floatPreferencesKey("ink_cover_frame_rough")
++        val inkCoverBoil = booleanPreferencesKey("ink_cover_boil")
++        val inkCoverMotion = stringPreferencesKey("ink_cover_motion")
++        val inkCoverMotionSpeed = floatPreferencesKey("ink_cover_motion_speed")
++        val inkCoverMotionAmount = floatPreferencesKey("ink_cover_motion_amount")
++        val inkRecordShow = booleanPreferencesKey("ink_record_show")
++        val inkRecordStyle = stringPreferencesKey("ink_record_style")
++        val inkRecordTone = stringPreferencesKey("ink_record_tone")
++        val inkRecordSize = floatPreferencesKey("ink_record_size")
++        val inkRecordOut = floatPreferencesKey("ink_record_out")
++        val inkRecordY = floatPreferencesKey("ink_record_y")
++        val inkRecordInFront = booleanPreferencesKey("ink_record_in_front")
++        val inkRecordGrooves = intPreferencesKey("ink_record_grooves")
++        val inkRecordGrooveWidth = floatPreferencesKey("ink_record_groove_width")
++        val inkRecordRough = floatPreferencesKey("ink_record_rough")
++        val inkRecordShake = floatPreferencesKey("ink_record_shake")
++        val inkRecordLabelStyle = stringPreferencesKey("ink_record_label_style")
++        val inkRecordLabel = floatPreferencesKey("ink_record_label")
++        val inkRecordHole = floatPreferencesKey("ink_record_hole")
++        val inkRecordSpin = stringPreferencesKey("ink_record_spin")
++        val inkRecordSpinSpeed = floatPreferencesKey("ink_record_spin_speed")
++        val inkRecordSpinReverse = booleanPreferencesKey("ink_record_spin_reverse")
++        val inkRecordSlide = booleanPreferencesKey("ink_record_slide")
++        val inkRecordSlideAmount = floatPreferencesKey("ink_record_slide_amount")
++        val hideNavPill = booleanPreferencesKey("hide_nav_pill")
 +        val lyricsLeftGap = intPreferencesKey("wide_lyrics_left_gap")
 +        val lyricsRightGap = intPreferencesKey("wide_lyrics_right_gap")
 +        val lyricsSameGaps = booleanPreferencesKey("wide_lyrics_same_gaps")
@@ -116,7 +229,7 @@ index bb89434..39b9549 100644
          val transportStyle = stringPreferencesKey("transport_style")
          val coverSize = stringPreferencesKey("cover_size")
          val scrubberStyle = stringPreferencesKey("scrubber_style")
-@@ -3186,6 +3257,31 @@ class SettingsRepository(
+@@ -3186,6 +3370,74 @@ class SettingsRepository(
                  handle = p[K.playerHandle] ?: d.player.handle,
                  navBand = p[K.playerNavBand] ?: d.player.navBand,
                  tonearm = p.enum(K.vinylTonearmStyle, d.player.tonearm),
@@ -136,6 +249,49 @@ index bb89434..39b9549 100644
 +                inkReveal = p.enum(K.inkReveal, d.player.inkReveal),
 +                inkRevealMs = (p[K.inkRevealMs] ?: d.player.inkRevealMs).coerceIn(60, 800),
 +                inkCoverFade = p[K.inkCoverFade] ?: d.player.inkCoverFade,
++                inkCoverShow = p[K.inkCoverShow] ?: d.player.inkCoverShow,
++                inkCoverStyle = p.enum(K.inkCoverStyle, d.player.inkCoverStyle),
++                inkCoverTone = p.enum(K.inkCoverTone, d.player.inkCoverTone),
++                inkCoverSize = (p[K.inkCoverSize] ?: d.player.inkCoverSize).coerceIn(0.4f, 1.6f),
++                inkCoverX = (p[K.inkCoverX] ?: d.player.inkCoverX).coerceIn(-300, 300),
++                inkCoverY = (p[K.inkCoverY] ?: d.player.inkCoverY).coerceIn(-300, 300),
++                inkCoverTilt = (p[K.inkCoverTilt] ?: d.player.inkCoverTilt).coerceIn(-20f, 20f),
++                inkCoverOpacity = (p[K.inkCoverOpacity] ?: d.player.inkCoverOpacity).coerceIn(0.2f, 1f),
++                inkCoverFlipH = p[K.inkCoverFlipH] ?: d.player.inkCoverFlipH,
++                inkCoverInvert = p[K.inkCoverInvert] ?: d.player.inkCoverInvert,
++                inkCoverInk = (p[K.inkCoverInk] ?: d.player.inkCoverInk).coerceIn(0.3f, 1.8f),
++                inkCoverHatch = (p[K.inkCoverHatch] ?: d.player.inkCoverHatch).coerceIn(0f, 2f),
++                inkCoverHatchGap = (p[K.inkCoverHatchGap] ?: d.player.inkCoverHatchGap).coerceIn(3, 14),
++                inkCoverOutline = (p[K.inkCoverOutline] ?: d.player.inkCoverOutline).coerceIn(0f, 2f),
++                inkCoverFadeSize = (p[K.inkCoverFadeSize] ?: d.player.inkCoverFadeSize).coerceIn(0.25f, 0.72f),
++                inkCoverShake = (p[K.inkCoverShake] ?: d.player.inkCoverShake).coerceIn(0f, 3f),
++                inkCoverFrame = p[K.inkCoverFrame] ?: d.player.inkCoverFrame,
++                inkCoverFrameWidth = (p[K.inkCoverFrameWidth] ?: d.player.inkCoverFrameWidth).coerceIn(0.3f, 4f),
++                inkCoverFrameRough = (p[K.inkCoverFrameRough] ?: d.player.inkCoverFrameRough).coerceIn(0f, 3f),
++                inkCoverBoil = p[K.inkCoverBoil] ?: d.player.inkCoverBoil,
++                inkCoverMotion = p.enum(K.inkCoverMotion, d.player.inkCoverMotion),
++                inkCoverMotionSpeed = (p[K.inkCoverMotionSpeed] ?: d.player.inkCoverMotionSpeed).coerceIn(0.2f, 3f),
++                inkCoverMotionAmount = (p[K.inkCoverMotionAmount] ?: d.player.inkCoverMotionAmount).coerceIn(0f, 2f),
++                inkRecordShow = p[K.inkRecordShow] ?: d.player.inkRecordShow,
++                inkRecordStyle = p.enum(K.inkRecordStyle, d.player.inkRecordStyle),
++                inkRecordTone = p.enum(K.inkRecordTone, d.player.inkRecordTone),
++                inkRecordSize = (p[K.inkRecordSize] ?: d.player.inkRecordSize).coerceIn(0.4f, 1.6f),
++                inkRecordOut = (p[K.inkRecordOut] ?: d.player.inkRecordOut).coerceIn(0.3f, 1.8f),
++                inkRecordY = (p[K.inkRecordY] ?: d.player.inkRecordY).coerceIn(-0.6f, 0.6f),
++                inkRecordInFront = p[K.inkRecordInFront] ?: d.player.inkRecordInFront,
++                inkRecordGrooves = (p[K.inkRecordGrooves] ?: d.player.inkRecordGrooves).coerceIn(0, 200),
++                inkRecordGrooveWidth = (p[K.inkRecordGrooveWidth] ?: d.player.inkRecordGrooveWidth).coerceIn(0.3f, 3f),
++                inkRecordRough = (p[K.inkRecordRough] ?: d.player.inkRecordRough).coerceIn(0f, 4f),
++                inkRecordShake = (p[K.inkRecordShake] ?: d.player.inkRecordShake).coerceIn(0f, 3f),
++                inkRecordLabelStyle = p.enum(K.inkRecordLabelStyle, d.player.inkRecordLabelStyle),
++                inkRecordLabel = (p[K.inkRecordLabel] ?: d.player.inkRecordLabel).coerceIn(0.15f, 0.6f),
++                inkRecordHole = (p[K.inkRecordHole] ?: d.player.inkRecordHole).coerceIn(0f, 3f),
++                inkRecordSpin = p.enum(K.inkRecordSpin, d.player.inkRecordSpin),
++                inkRecordSpinSpeed = (p[K.inkRecordSpinSpeed] ?: d.player.inkRecordSpinSpeed).coerceIn(5f, 360f),
++                inkRecordSpinReverse = p[K.inkRecordSpinReverse] ?: d.player.inkRecordSpinReverse,
++                inkRecordSlide = p[K.inkRecordSlide] ?: d.player.inkRecordSlide,
++                inkRecordSlideAmount = (p[K.inkRecordSlideAmount] ?: d.player.inkRecordSlideAmount).coerceIn(0.1f, 0.9f),
++                hideNavPill = p[K.hideNavPill] ?: d.player.hideNavPill,
 +                lyricsLeftGap = (p[K.lyricsLeftGap] ?: d.player.lyricsLeftGap).coerceIn(0, 300),
 +                lyricsRightGap = (p[K.lyricsRightGap] ?: d.player.lyricsRightGap).coerceIn(0, 300),
 +                lyricsSameGaps = p[K.lyricsSameGaps] ?: d.player.lyricsSameGaps,
@@ -148,7 +304,7 @@ index bb89434..39b9549 100644
              ),
              tv = TvPrefs(
                  ambientMinutes = (p[K.tvAmbientMinutes] ?: d.tv.ambientMinutes).coerceIn(0, 60),
-@@ -3802,6 +3898,31 @@ class SettingsRepository(
+@@ -3802,6 +4054,74 @@ class SettingsRepository(
      fun setPlayerBackground(v: PlayerBackground) = edit { it[K.playerBackground] = v.name }
      fun setPlayerBackdropShow(v: Float) = edit { it[K.playerBackdropShow] = v }
      fun setPlayerArtCorners(v: Int) = edit { it[K.playerArtCorners] = v }
@@ -168,6 +324,49 @@ index bb89434..39b9549 100644
 +    fun setInkReveal(v: InkReveal) = edit { it[K.inkReveal] = v.name }
 +    fun setInkRevealMs(v: Int) = edit { it[K.inkRevealMs] = v }
 +    fun setInkCoverFade(v: Boolean) = edit { it[K.inkCoverFade] = v }
++    fun setInkCoverShow(v: Boolean) = edit { it[K.inkCoverShow] = v }
++    fun setInkCoverStyle(v: InkCoverStyle) = edit { it[K.inkCoverStyle] = v.name }
++    fun setInkCoverTone(v: InkTone) = edit { it[K.inkCoverTone] = v.name }
++    fun setInkCoverSize(v: Float) = edit { it[K.inkCoverSize] = v }
++    fun setInkCoverX(v: Int) = edit { it[K.inkCoverX] = v }
++    fun setInkCoverY(v: Int) = edit { it[K.inkCoverY] = v }
++    fun setInkCoverTilt(v: Float) = edit { it[K.inkCoverTilt] = v }
++    fun setInkCoverOpacity(v: Float) = edit { it[K.inkCoverOpacity] = v }
++    fun setInkCoverFlipH(v: Boolean) = edit { it[K.inkCoverFlipH] = v }
++    fun setInkCoverInvert(v: Boolean) = edit { it[K.inkCoverInvert] = v }
++    fun setInkCoverInk(v: Float) = edit { it[K.inkCoverInk] = v }
++    fun setInkCoverHatch(v: Float) = edit { it[K.inkCoverHatch] = v }
++    fun setInkCoverHatchGap(v: Int) = edit { it[K.inkCoverHatchGap] = v }
++    fun setInkCoverOutline(v: Float) = edit { it[K.inkCoverOutline] = v }
++    fun setInkCoverFadeSize(v: Float) = edit { it[K.inkCoverFadeSize] = v }
++    fun setInkCoverShake(v: Float) = edit { it[K.inkCoverShake] = v }
++    fun setInkCoverFrame(v: Boolean) = edit { it[K.inkCoverFrame] = v }
++    fun setInkCoverFrameWidth(v: Float) = edit { it[K.inkCoverFrameWidth] = v }
++    fun setInkCoverFrameRough(v: Float) = edit { it[K.inkCoverFrameRough] = v }
++    fun setInkCoverBoil(v: Boolean) = edit { it[K.inkCoverBoil] = v }
++    fun setInkCoverMotion(v: InkMotion) = edit { it[K.inkCoverMotion] = v.name }
++    fun setInkCoverMotionSpeed(v: Float) = edit { it[K.inkCoverMotionSpeed] = v }
++    fun setInkCoverMotionAmount(v: Float) = edit { it[K.inkCoverMotionAmount] = v }
++    fun setInkRecordShow(v: Boolean) = edit { it[K.inkRecordShow] = v }
++    fun setInkRecordStyle(v: InkRecordStyle) = edit { it[K.inkRecordStyle] = v.name }
++    fun setInkRecordTone(v: InkTone) = edit { it[K.inkRecordTone] = v.name }
++    fun setInkRecordSize(v: Float) = edit { it[K.inkRecordSize] = v }
++    fun setInkRecordOut(v: Float) = edit { it[K.inkRecordOut] = v }
++    fun setInkRecordY(v: Float) = edit { it[K.inkRecordY] = v }
++    fun setInkRecordInFront(v: Boolean) = edit { it[K.inkRecordInFront] = v }
++    fun setInkRecordGrooves(v: Int) = edit { it[K.inkRecordGrooves] = v }
++    fun setInkRecordGrooveWidth(v: Float) = edit { it[K.inkRecordGrooveWidth] = v }
++    fun setInkRecordRough(v: Float) = edit { it[K.inkRecordRough] = v }
++    fun setInkRecordShake(v: Float) = edit { it[K.inkRecordShake] = v }
++    fun setInkRecordLabelStyle(v: InkLabelStyle) = edit { it[K.inkRecordLabelStyle] = v.name }
++    fun setInkRecordLabel(v: Float) = edit { it[K.inkRecordLabel] = v }
++    fun setInkRecordHole(v: Float) = edit { it[K.inkRecordHole] = v }
++    fun setInkRecordSpin(v: InkSpin) = edit { it[K.inkRecordSpin] = v.name }
++    fun setInkRecordSpinSpeed(v: Float) = edit { it[K.inkRecordSpinSpeed] = v }
++    fun setInkRecordSpinReverse(v: Boolean) = edit { it[K.inkRecordSpinReverse] = v }
++    fun setInkRecordSlide(v: Boolean) = edit { it[K.inkRecordSlide] = v }
++    fun setInkRecordSlideAmount(v: Float) = edit { it[K.inkRecordSlideAmount] = v }
++    fun setHideNavPill(v: Boolean) = edit { it[K.hideNavPill] = v }
 +    fun setLyricsLeftGap(v: Int) = edit { it[K.lyricsLeftGap] = v }
 +    fun setLyricsRightGap(v: Int) = edit { it[K.lyricsRightGap] = v }
 +    fun setLyricsSameGaps(v: Boolean) = edit { it[K.lyricsSameGaps] = v }
@@ -476,10 +675,10 @@ index 0000000..3ff95a7
 +}
 diff --git a/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt b/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt
 new file mode 100644
-index 0000000..7fd2852
+index 0000000..00d26e4
 --- /dev/null
 +++ b/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt
-@@ -0,0 +1,514 @@
+@@ -0,0 +1,664 @@
 +package com.prism.music.ui.player
 +
 +import android.graphics.Bitmap
@@ -491,12 +690,16 @@ index 0000000..7fd2852
 +import androidx.compose.foundation.layout.fillMaxSize
 +import androidx.compose.foundation.layout.offset
 +import androidx.compose.foundation.layout.wrapContentWidth
++import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.animation.core.tween
 +import androidx.compose.material3.Text
 +import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.LaunchedEffect
 +import androidx.compose.runtime.State
 +import androidx.compose.runtime.derivedStateOf
 +import androidx.compose.runtime.getValue
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.mutableFloatStateOf
 +import androidx.compose.runtime.mutableLongStateOf
 +import androidx.compose.runtime.produceState
 +import androidx.compose.runtime.remember
@@ -514,6 +717,9 @@ index 0000000..7fd2852
 +import androidx.compose.ui.graphics.asImageBitmap
 +import androidx.compose.ui.graphics.drawscope.DrawScope
 +import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.graphics.drawscope.clipPath
++import androidx.compose.ui.graphics.drawscope.rotate
++import androidx.compose.ui.graphics.drawscope.withTransform
 +import androidx.compose.ui.graphics.TransformOrigin
 +import androidx.compose.ui.graphics.graphicsLayer
 +import androidx.compose.ui.input.pointer.pointerInput
@@ -538,7 +744,14 @@ index 0000000..7fd2852
 +import com.prism.music.data.lyrics.LyricLine
 +import com.prism.music.data.model.Song
 +import com.prism.music.data.prefs.InkFont
++import com.prism.music.data.prefs.InkCoverStyle
++import com.prism.music.data.prefs.InkLabelStyle
++import com.prism.music.data.prefs.InkMotion
++import com.prism.music.data.prefs.InkRecordStyle
 +import com.prism.music.data.prefs.InkReveal
++import com.prism.music.data.prefs.InkSpin
++import com.prism.music.data.prefs.InkTone
++import com.prism.music.data.prefs.PlayerPrefs
 +import com.prism.music.ui.theme.LocalContainer
 +import kotlinx.coroutines.Dispatchers
 +import kotlinx.coroutines.withContext
@@ -670,16 +883,33 @@ index 0000000..7fd2852
 +    }
 +}
 +
++/** Everything about how the cover is turned into a drawing; when any of it changes the drawing is made again. */
++private data class CoverLook(
++    val style: InkCoverStyle, val tone: InkTone, val ink: Float, val hatch: Float, val hatchGap: Int, val outline: Float,
++    val fade: Boolean, val fadeSize: Float, val shake: Float, val invert: Boolean, val flip: Boolean, val boil: Boolean,
++)
++
++private fun coverLookOf(p: PlayerPrefs) = CoverLook(
++    p.inkCoverStyle, p.inkCoverTone, p.inkCoverInk, p.inkCoverHatch, p.inkCoverHatchGap, p.inkCoverOutline,
++    p.inkCoverFade, p.inkCoverFadeSize, p.inkCoverShake, p.inkCoverInvert, p.inkCoverFlipH, p.inkCoverBoil,
++)
++
 +/**
 + * The cover as pen ink on white, in three strengths (light, in between, heavy): solid black where it is dark, pen outlines
 + * where it changes, and pen hatching in the shades between. Each is shaken a little by a slow wave so no line is straight.
++ * Only the darkest shades turn to ink, so faces and skin stay white and hair and shadow go black, like a pen drawing.
 + */
-+private fun inkVariants(src: Bitmap, fade: Boolean): List<ImageBitmap> {
++private fun inkVariants(src: Bitmap, look: CoverLook): List<ImageBitmap> {
 +    val n = 300
 +    val side = minOf(src.width, src.height)
 +    val sq = Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
 +    val sm = Bitmap.createScaledBitmap(sq, n, n, true)
 +    val px = IntArray(n * n); sm.getPixels(px, 0, n, 0, 0, n, n)
++    if (look.style == InkCoverStyle.PLAIN) {
++        val out = IntArray(n * n) { i -> val y = i / n; val x = i % n; px[y * n + (if (look.flip) n - 1 - x else x)] }
++        val one = Bitmap.createBitmap(out, n, n, Bitmap.Config.ARGB_8888).asImageBitmap()
++        return listOf(one, one, one)
++    }
 +    val lum0 = FloatArray(n * n) { val p = px[it]; (0.299f * ((p shr 16) and 255) + 0.587f * ((p shr 8) and 255) + 0.114f * (p and 255)) / 255f }
 +    // A light 3 x 3 blur, so grain does not turn into specks.
 +    val lum = FloatArray(n * n)
@@ -692,7 +922,6 @@ index 0000000..7fd2852
 +        lum[y * n + x] = sum / cnt
 +    }
 +    val sorted = lum.sortedArray()
-+    // Only the darkest shades turn to ink: faces and skin stay white, hair and shadow go black, like a pen drawing.
 +    val lo = sorted[(n * n * 0.02).toInt()]; val hi = sorted[(n * n * 0.70).toInt()]
 +    val norm = FloatArray(lum.size) { ((lum[it] - lo) / (hi - lo + 1e-4f)).coerceIn(0f, 1f) }
 +    val edge = FloatArray(n * n)
@@ -702,14 +931,28 @@ index 0000000..7fd2852
 +        val gy = -norm[i - n - 1] - 2 * norm[i - n] - norm[i - n + 1] + norm[i + n - 1] + 2 * norm[i + n] + norm[i + n + 1]
 +        edge[i] = sqrt(gx * gx + gy * gy) / 4f
 +    }
-+    val black = 0xFF000000.toInt(); val white = 0xFFFFFFFF.toInt()
-+    // (dark below, hatched below, outline above)
-+    return listOf(Triple(0.27f, 0.42f, 0.32f), Triple(0.30f, 0.45f, 0.30f), Triple(0.33f, 0.48f, 0.28f)).mapIndexed { vi, t ->
++    val inkColor = look.tone.argb.toInt(); val paper = 0xFFFFFFFF.toInt()
++    val black = if (look.invert) paper else inkColor
++    val white = if (look.invert) inkColor else paper
++    // (dark below, hatched below, outline above), light / in between / heavy, for each style.
++    val base = when (look.style) {
++        InkCoverStyle.SKETCH -> listOf(Triple(0.12f, 0.58f, 0.24f), Triple(0.14f, 0.60f, 0.22f), Triple(0.16f, 0.62f, 0.20f))
++        InkCoverStyle.STENCIL -> listOf(Triple(0.38f, 0f, 9f), Triple(0.40f, 0f, 9f), Triple(0.42f, 0f, 9f))
++        InkCoverStyle.OUTLINE -> listOf(Triple(0f, 0f, 0.18f), Triple(0f, 0f, 0.16f), Triple(0f, 0f, 0.14f))
++        else -> listOf(Triple(0.27f, 0.42f, 0.32f), Triple(0.30f, 0.45f, 0.30f), Triple(0.33f, 0.48f, 0.28f))
++    }
++    val which = if (look.boil) listOf(0, 1, 2) else listOf(1)
++    val made = which.map { vi ->
++        val t = base[vi]
++        val darkT = t.first * look.ink
++        val hatchT = t.second * look.hatch
++        val edgeT = if (look.outline < 0.02f || t.third >= 9f) 9f else t.third / look.outline
 +        val rnd = Random(1234L + vi * 77L)
 +        val grid = 10
-+        val wx = FloatArray((grid + 1) * (grid + 1)) { (rnd.nextFloat() - 0.5f) * 6f }
-+        val wy = FloatArray((grid + 1) * (grid + 1)) { (rnd.nextFloat() - 0.5f) * 6f }
-+        val period = 5 + vi % 2
++        val amp = 6f * look.shake
++        val wx = FloatArray((grid + 1) * (grid + 1)) { (rnd.nextFloat() - 0.5f) * amp }
++        val wy = FloatArray((grid + 1) * (grid + 1)) { (rnd.nextFloat() - 0.5f) * amp }
++        val period = look.hatchGap.coerceAtLeast(2) + vi % 2
 +        val dither = FloatArray(n * n) { rnd.nextFloat() }
 +        val out = IntArray(n * n)
 +        for (y in 0 until n) for (x in 0 until n) {
@@ -723,20 +966,21 @@ index 0000000..7fd2852
 +            }
 +            val sx = (x + mix(wx)).toInt().coerceIn(0, n - 1); val sy = (y + mix(wy)).toInt().coerceIn(0, n - 1)
 +            val i = sy * n + sx
-+            var ink = norm[i] < t.first || edge[i] > t.third
-+            if (!ink && norm[i] < t.second) ink = (sx + sy + vi * 2) % period == 0
-+            if (ink && fade) {
++            var ink = norm[i] < darkT || edge[i] > edgeT
++            if (!ink && hatchT > 0f && norm[i] < hatchT) ink = (sx + sy + vi * 2) % period == 0
++            if (ink && look.fade) {
 +                // Like the drawing in the reference: the picture fades to the white page round the edges, in a rough dotted edge.
 +                val dx = x.toFloat() / n - 0.5f; val dy = y.toFloat() / n - 0.5f
 +                val ang = atan2(dy, dx)
-+                val r = 0.44f * (1f + 0.05f * sin(3 * ang + 1f) + 0.03f * sin(7 * ang + 2f))
++                val r = look.fadeSize * (1f + 0.05f * sin(3 * ang + 1f) + 0.03f * sin(7 * ang + 2f))
 +                val k = ((sqrt(dx * dx + dy * dy) - r) / 0.05f).coerceIn(0f, 1f)
 +                if (k > 0f && k >= dither[y * n + x]) ink = false
 +            }
-+            out[y * n + x] = if (ink) black else white
++            out[y * n + (if (look.flip) n - 1 - x else x)] = if (ink) black else white
 +        }
 +        Bitmap.createBitmap(out, n, n, Bitmap.Config.ARGB_8888).asImageBitmap()
 +    }
++    return if (made.size == 3) made else listOf(made[0], made[0], made[0])
 +}
 +
 +@Composable
@@ -753,6 +997,7 @@ index 0000000..7fd2852
 +    reveal: InkReveal,
 +    revealMs: Int,
 +    coverFade: Boolean,
++    look: PlayerPrefs,
 +    onTogglePlay: () -> Unit,
 +    dismissGesture: Modifier,
 +) {
@@ -761,11 +1006,27 @@ index 0000000..7fd2852
 +    val context = LocalContext.current
 +    val pages = remember(lyricsState.lines) { buildPages(lyricsState.lines) }
 +    val family = remember(font) { inkFamily(font) }
-+    val inks = produceState<List<ImageBitmap>?>(null, artUrl, coverFade) {
++    val coverLook = coverLookOf(look.copy(inkCoverFade = coverFade))
++    val inks = produceState<List<ImageBitmap>?>(null, artUrl, coverLook) {
 +        value = null
 +        val url = artUrl ?: return@produceState
-+        value = withContext(Dispatchers.Default) { decodeSmall(context, url, 320)?.let { inkVariants(it, coverFade) } }
++        value = withContext(Dispatchers.Default) { decodeSmall(context, url, 320)?.let { inkVariants(it, coverLook) } }
 +    }
++    val playing by pc.isPlaying.collectAsState()
++    // The record's turn: it only moves on while it is meant to spin, and holds its angle when it stops.
++    val spin = remember { mutableFloatStateOf(0f) }
++    LaunchedEffect(look.inkRecordSpin, look.inkRecordSpinSpeed, look.inkRecordSpinReverse, playing) {
++        val on = look.inkRecordSpin == InkSpin.ALWAYS || (look.inkRecordSpin == InkSpin.PLAYING && playing)
++        if (!on) return@LaunchedEffect
++        val dir = if (look.inkRecordSpinReverse) -1f else 1f
++        var last = 0L
++        while (true) withFrameNanos { t ->
++            if (last != 0L) spin.floatValue = (spin.floatValue + dir * look.inkRecordSpinSpeed * (t - last) / 1_000_000_000f) % 360f
++            last = t
++        }
++    }
++    // The record slides out of the cover while a song plays, and back when it is paused.
++    val slide by animateFloatAsState(if (playing || !look.inkRecordSlide) 1f else 0f, tween(700), label = "inkRecordSlide")
 +    // One clock for everything: the song's position (the words) and the wall clock (each of the three speeds).
 +    val wall = remember { mutableLongStateOf(0L) }
 +    val posNow = remember { mutableLongStateOf(0L) }
@@ -809,8 +1070,10 @@ index 0000000..7fd2852
 +            pages, posNow, lyricsTick, seed, family, textLeft, textTop, textWidth, lineH, textBase * textScale.coerceIn(0.5f, 2f),
 +            centered = wide, reveal = reveal, revealMs = revealMs,
 +        )
-+        InkCoverLayer(inks, coverTick, seed, coverLeft, coverTop, cs)
-+        if (showTag) InkTagLayer(tagTick, seed, family, coverLeft, coverTop + cs + h * 0.02f, textBase * 0.5f)
++        InkCoverLayer(inks, coverTick, wall, spin, slide, seed, coverLeft, coverTop, cs, look)
++        if (showTag) InkTagLayer(
++            tagTick, seed, family, coverLeft + look.inkCoverX.dp, coverTop + cs * (0.5f + 0.5f * look.inkCoverSize) + look.inkCoverY.dp + h * 0.02f, textBase * 0.5f,
++        )
 +    }
 +}
 +
@@ -890,24 +1153,67 @@ index 0000000..7fd2852
 +
 +@Composable
 +private fun InkCoverLayer(
-+    inks: State<List<ImageBitmap>?>, tickState: State<Int>, seed: Long, coverLeft: Dp, coverTop: Dp, cover: Dp,
++    inks: State<List<ImageBitmap>?>, tickState: State<Int>, wall: State<Long>, spin: State<Float>, slide: Float, seed: Long,
++    coverLeft: Dp, coverTop: Dp, cover: Dp, look: PlayerPrefs,
 +) {
 +    Canvas(Modifier.fillMaxSize()) {
 +        val tick = tickState.value
-+        val cs = cover.toPx()
-+        val left = coverLeft.toPx()
-+        val top = coverTop.toPx()
++        val cs0 = cover.toPx()
++        val cs = cs0 * look.inkCoverSize
++        // The cover grows and shrinks round its own middle, and moves by the left/right and up/down settings.
++        val ccx = coverLeft.toPx() + cs0 / 2f + look.inkCoverX.dp.toPx()
++        val ccy = coverTop.toPx() + cs0 / 2f + look.inkCoverY.dp.toPx()
++        val left = ccx - cs / 2f
++        val top = ccy - cs / 2f
 +        val unit = cs / 180f
 +        val rnd = Random(seed * 17 + (tick % 5) * 7919L)
-+        // The record first (its left part ends up under the cover).
-+        val r = cs * 0.49f
-+        drawVinyl(Offset(left + cs * 1.205f, top + cs * 0.5f), r, rnd, unit)
-+        // The cover.
-+        drawRect(Color.White, Offset(left, top), Size(cs, cs))
++        val recRnd = Random(seed * 23 + (tick % 5) * 6007L)
 +        val list = inks.value
-+        val ink = list?.let { it[intArrayOf(0, 2, 1, 2, 0)[tick % 5]] }
-+        if (ink != null) drawImage(ink, dstOffset = IntOffset(left.toInt(), top.toInt()), dstSize = IntSize(cs.toInt(), cs.toInt()), filterQuality = FilterQuality.Low)
-+        drawRoughSquare(left, top, cs, rnd, 1.6f * unit, 1.5f * unit)
++        val tone = look.inkCoverTone
++        val inkC = Color(tone.argb)
++        // Its own movement, kept to the wall clock only when it is switched on (so a still cover is not redrawn every frame).
++        var mdx = 0f; var mdy = 0f; var mrot = 0f; var mscale = 1f
++        if (look.inkCoverMotion != InkMotion.NONE) {
++            val t = wall.value / 1000f * look.inkCoverMotionSpeed
++            val a = look.inkCoverMotionAmount
++            when (look.inkCoverMotion) {
++                InkMotion.FLOAT -> { mdy = sin(t * 1.2f) * 0.018f * cs * a; mdx = cos(t * 0.8f) * 0.010f * cs * a }
++                InkMotion.SWAY -> mrot = sin(t * 1.1f) * 3f * a
++                InkMotion.BREATHE -> mscale = 1f + sin(t * 1.4f) * 0.025f * a
++                InkMotion.WOBBLE -> { mrot = sin(t * 3f) * 1.6f * a; mdx = sin(t * 2.3f) * 0.006f * cs * a }
++                InkMotion.ORBIT -> { mdx = cos(t * 0.7f) * 0.03f * cs * a; mdy = sin(t * 0.7f) * 0.03f * cs * a }
++                InkMotion.NONE -> {}
++            }
++        }
++        fun drawRecord() {
++            if (!look.inkRecordShow) return
++            val r = cs * 0.49f * look.inkRecordSize
++            val out = look.inkRecordOut - (if (look.inkRecordSlide) look.inkRecordSlideAmount * (1f - slide) else 0f)
++            val c = Offset(left + cs * out, top + cs * (0.5f + look.inkRecordY))
++            val labelImg = list?.getOrNull(1)
++            rotate(spin.value, c) { drawVinyl(c, r, recRnd, unit, look, Color(look.inkRecordTone.argb), labelImg) }
++        }
++        fun drawCover() {
++            if (!look.inkCoverShow) return
++            val a = look.inkCoverOpacity
++            withTransform({
++                translate(mdx, mdy)
++                rotate(look.inkCoverTilt + mrot, Offset(ccx, ccy))
++                scale(mscale, mscale, Offset(ccx, ccy))
++            }) {
++                drawRect(Color.White.copy(alpha = a), Offset(left, top), Size(cs, cs))
++                val ink = list?.let { it[intArrayOf(0, 2, 1, 2, 0)[tick % 5] % it.size] }
++                if (ink != null) drawImage(
++                    ink, dstOffset = IntOffset(left.toInt(), top.toInt()), dstSize = IntSize(cs.toInt(), cs.toInt()),
++                    alpha = a, filterQuality = FilterQuality.Low,
++                )
++                if (look.inkCoverFrame && look.inkCoverFrameWidth > 0.01f) {
++                    drawRoughSquare(left, top, cs, rnd, 1.6f * unit * look.inkCoverFrameWidth, 1.5f * unit * look.inkCoverFrameRough, inkC.copy(alpha = a))
++                }
++            }
++        }
++        // The record is behind the cover (its left part ends up under it), unless it is set to stand in front.
++        if (look.inkRecordInFront) { drawCover(); drawRecord() } else { drawRecord(); drawCover() }
 +    }
 +}
 +
@@ -926,7 +1232,7 @@ index 0000000..7fd2852
 +}
 +
 +/** A square drawn by hand: each side a little bent, the corners overshooting, never the same twice. */
-+private fun DrawScope.drawRoughSquare(left: Float, top: Float, s: Float, rnd: Random, width: Float, jit: Float) {
++private fun DrawScope.drawRoughSquare(left: Float, top: Float, s: Float, rnd: Random, width: Float, jit: Float, color: Color) {
 +    val corners = listOf(Offset(left, top), Offset(left + s, top), Offset(left + s, top + s), Offset(left, top + s))
 +    val path = Path()
 +    for (i in 0 until 4) {
@@ -948,51 +1254,94 @@ index 0000000..7fd2852
 +            path.lineTo(sx + (ex - sx) * t - uy * bend + (rnd.nextFloat() - 0.5f) * jit * 0.4f, sy + (ey - sy) * t + ux * bend + (rnd.nextFloat() - 0.5f) * jit * 0.4f)
 +        }
 +    }
-+    drawPath(path, Color.Black, style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
++    drawPath(path, color, style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
 +}
 +
-+/** A record drawn by hand: an uneven black disc, many white scribbled grooves, a white label with a ring in it. */
-+private fun DrawScope.drawVinyl(c: Offset, r: Float, rnd: Random, unit: Float) {
++/**
++ * A record drawn by hand: an uneven disc, scribbled grooves (or rings, or none), a label with a ring in it. Every part of
++ * it can be set: its style, its ink, the number and thickness of the grooves, how uneven and shaky it is, the label.
++ */
++private fun DrawScope.drawVinyl(c: Offset, r: Float, rnd: Random, unit: Float, look: PlayerPrefs, ink: Color, labelImg: ImageBitmap?) {
++    val outline = look.inkRecordStyle == InkRecordStyle.OUTLINE
++    val rough = look.inkRecordRough
++    val shake = look.inkRecordShake
 +    val p1 = rnd.nextFloat() * TWO_PI; val p2 = rnd.nextFloat() * TWO_PI
 +    val disc = Path()
 +    val n = 96
 +    for (i in 0..n) {
 +        val a = i * TWO_PI / n
-+        val rr = r * (1f + 0.012f * sin(3 * a + p1) + 0.009f * sin(7 * a + p2) + (rnd.nextFloat() - 0.5f) * 0.012f)
++        val rr = r * (1f + rough * (0.012f * sin(3 * a + p1) + 0.009f * sin(7 * a + p2) + (rnd.nextFloat() - 0.5f) * 0.012f))
 +        val x = c.x + rr * cos(a); val y = c.y + rr * sin(a)
 +        if (i == 0) disc.moveTo(x, y) else disc.lineTo(x, y)
 +    }
 +    disc.close()
-+    drawPath(disc, Color.Black)
-+    // The grooves: short scribbled arcs at all sizes, thicker towards the rim, none quite round.
-+    repeat(75) {
-+        val rr = r * (0.42f + 0.55f * sqrt(rnd.nextFloat()))
-+        val sweep = (6f + rnd.nextFloat() * 40f) / 360f * TWO_PI
-+        val start = rnd.nextFloat() * TWO_PI
-+        val steps = ((sweep / TWO_PI * 360f) / 6f).toInt().coerceAtLeast(3)
-+        val arc = Path()
-+        for (k in 0..steps) {
-+            val a = start + sweep * k / steps
-+            val wr = rr * (1f + (rnd.nextFloat() - 0.5f) * 0.012f)
-+            val x = c.x + wr * cos(a); val y = c.y + wr * sin(a)
-+            if (k == 0) arc.moveTo(x, y) else arc.lineTo(x, y)
++    if (outline) {
++        drawPath(disc, Color.White)
++        drawPath(disc, ink, style = Stroke(width = unit * 1.6f, join = StrokeJoin.Round))
++    } else drawPath(disc, ink)
++    val grooveColor = if (outline) ink else Color.White
++    val gw = look.inkRecordGrooveWidth
++    when (look.inkRecordStyle) {
++        InkRecordStyle.SCRIBBLE, InkRecordStyle.OUTLINE -> repeat(look.inkRecordGrooves) {
++            // Short scribbled arcs at all sizes, thicker towards the rim, none quite round.
++            val rr = r * (0.42f + 0.55f * sqrt(rnd.nextFloat()))
++            val sweep = (6f + rnd.nextFloat() * 40f) / 360f * TWO_PI
++            val start = rnd.nextFloat() * TWO_PI
++            val steps = ((sweep / TWO_PI * 360f) / 6f).toInt().coerceAtLeast(3)
++            val arc = Path()
++            for (k in 0..steps) {
++                val a = start + sweep * k / steps
++                val wr = rr * (1f + (rnd.nextFloat() - 0.5f) * 0.012f * shake)
++                val x = c.x + wr * cos(a); val y = c.y + wr * sin(a)
++                if (k == 0) arc.moveTo(x, y) else arc.lineTo(x, y)
++            }
++            drawPath(arc, grooveColor, style = Stroke(width = unit * (0.45f + rnd.nextFloat() * 0.9f) * gw, cap = StrokeCap.Round, join = StrokeJoin.Round))
 +        }
-+        drawPath(arc, Color.White, style = Stroke(width = unit * (0.45f + rnd.nextFloat() * 0.9f), cap = StrokeCap.Round, join = StrokeJoin.Round))
++        InkRecordStyle.RINGS -> {
++            // Whole rings, hand-drawn: each a little off round and not quite closed.
++            val rings = (look.inkRecordGrooves / 6).coerceIn(0, 40)
++            for (k in 0 until rings) {
++                val rr = r * (0.42f + 0.55f * (k + 0.5f) / rings.coerceAtLeast(1))
++                val ph = rnd.nextFloat() * TWO_PI
++                val ring = Path()
++                val steps = 72
++                val gap = 0.04f + rnd.nextFloat() * 0.06f
++                for (i in 0..steps) {
++                    val a = ph + (i.toFloat() / steps) * TWO_PI * (1f - gap)
++                    val wr = rr * (1f + shake * (0.006f * sin(2 * a + ph) + (rnd.nextFloat() - 0.5f) * 0.006f))
++                    val x = c.x + wr * cos(a); val y = c.y + wr * sin(a)
++                    if (i == 0) ring.moveTo(x, y) else ring.lineTo(x, y)
++                }
++                drawPath(ring, grooveColor, style = Stroke(width = unit * (0.5f + rnd.nextFloat() * 0.6f) * gw, cap = StrokeCap.Round, join = StrokeJoin.Round))
++            }
++        }
++        InkRecordStyle.SOLID -> {}
 +    }
 +    // The label.
-+    val lc = Offset(c.x + (rnd.nextFloat() - 0.5f) * unit * 3f, c.y + (rnd.nextFloat() - 0.5f) * unit * 3f)
++    val lc = Offset(c.x + (rnd.nextFloat() - 0.5f) * unit * 3f * shake, c.y + (rnd.nextFloat() - 0.5f) * unit * 3f * shake)
 +    val label = Path()
 +    val q = rnd.nextFloat() * TWO_PI
 +    for (i in 0..40) {
 +        val a = i * TWO_PI / 40
-+        val rr = r * 0.35f * (1f + 0.02f * sin(2 * a + q) + (rnd.nextFloat() - 0.5f) * 0.02f)
++        val rr = r * look.inkRecordLabel * (1f + rough * (0.02f * sin(2 * a + q) + (rnd.nextFloat() - 0.5f) * 0.02f))
 +        val x = lc.x + rr * cos(a); val y = lc.y + rr * sin(a)
 +        if (i == 0) label.moveTo(x, y) else label.lineTo(x, y)
 +    }
 +    label.close()
 +    drawPath(label, Color.White)
-+    drawPath(label, Color.Black, style = Stroke(width = unit * 1.2f, join = StrokeJoin.Round))
-+    drawCircle(Color.Black, r * 0.045f, lc, style = Stroke(unit * 1.4f))
++    if (look.inkRecordLabelStyle == InkLabelStyle.COVER && labelImg != null) {
++        val ls = r * look.inkRecordLabel * 2f
++        clipPath(label) { drawImage(labelImg, dstOffset = IntOffset((lc.x - ls / 2f).toInt(), (lc.y - ls / 2f).toInt()), dstSize = IntSize(ls.toInt().coerceAtLeast(1), ls.toInt().coerceAtLeast(1)), filterQuality = FilterQuality.Low) }
++    } else if (look.inkRecordLabelStyle == InkLabelStyle.LINED) {
++        val lr = r * look.inkRecordLabel
++        for (k in -1..1) {
++            val yy = lc.y + k * lr * 0.38f + (rnd.nextFloat() - 0.5f) * unit * shake
++            val half = lr * (0.55f - 0.12f * kotlin.math.abs(k)) 
++            drawLine(ink, Offset(lc.x - half, yy), Offset(lc.x + half * (0.7f + rnd.nextFloat() * 0.3f), yy), strokeWidth = unit * 0.9f, cap = StrokeCap.Round)
++        }
++    }
++    drawPath(label, ink, style = Stroke(width = unit * 1.2f, join = StrokeJoin.Round))
++    if (look.inkRecordHole > 0.05f) drawCircle(ink, r * 0.045f * look.inkRecordHole, lc, style = Stroke(unit * 1.4f))
 +}
 diff --git a/app/src/main/java/com/prism/music/ui/player/LyricStyles.kt b/app/src/main/java/com/prism/music/ui/player/LyricStyles.kt
 index 87b6225..6e8fc95 100644
@@ -1020,10 +1369,29 @@ index 87b6225..6e8fc95 100644
  }
  
 diff --git a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
-index 932a5bc..d081551 100644
+index 932a5bc..b619c35 100644
 --- a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
-@@ -919,9 +919,10 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -396,6 +396,18 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+     // The player is always dark, so it owns light system-bar icons, and the navigation bar's scrim (three-button
+     // navigation) is a dark one: in light mode a light grey strip sat under the player.
+     // Player → Show on the player → "Band behind the navigation buttons" (#250, 1.7.9.1): off, the player shows through.
++    // My fork: Player → "Hide the bottom pill in the full-screen player": the system's navigation pill (or buttons) is hidden
++    // while this screen is open, and a swipe up from the bottom edge brings it back for a moment.
++    val hidePill = settings.player.hideNavPill
++    DisposableEffect(hidePill) {
++        val window = (view.context as? Activity)?.window
++        val ctl = window?.let { WindowCompat.getInsetsController(it, view) }
++        if (hidePill) {
++            ctl?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
++            ctl?.hide(WindowInsetsCompat.Type.navigationBars())
++        }
++        onDispose { if (hidePill) ctl?.show(WindowInsetsCompat.Type.navigationBars()) }
++    }
+     val navBand = settings.player.navBand
+     DisposableEffect(navBand) {
+         val window = (view.context as? Activity)?.window
+@@ -919,9 +931,10 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
          when (settings.player.background) {
              com.prism.music.data.prefs.PlayerBackground.MESH -> {
                  if (fullBlur < 1f) ArtworkMeshBackdrop(
@@ -1035,14 +1403,14 @@ index 932a5bc..d081551 100644
                  )
                  if (fullBlur > 0f) FullArtworkBlurBackdrop(blurImage, Modifier.graphicsLayer { alpha = fullBlur })
              }
-@@ -1146,6 +1147,12 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1146,6 +1159,12 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
          // next and previous are a swipe away there too. The lyrics' own list is below it and keeps its scrolling.
          val titleSwipe = sideSwipe(panelOpen = !(lyricsOpen && !queueOpen && !statsOpen))
  
 +        if (settings.player.inkPlayer) InkPlayerContent(
 +            song, lyricsState, artUrl, settings.player.inkLyricsFps, settings.player.inkCoverFps, settings.player.inkTagFps,
 +            settings.player.inkFont, settings.player.inkTextScale, settings.player.inkTag,
-+            settings.player.inkReveal, settings.player.inkRevealMs, settings.player.inkCoverFade,
++            settings.player.inkReveal, settings.player.inkRevealMs, settings.player.inkCoverFade, settings.player,
 +            onTogglePlay = { pc.togglePlay() }, dismissGesture = dismissGesture,
 +        ) else
          if (wide) WidePlayerContent(
@@ -1491,7 +1859,7 @@ index 767c605..f426827 100644
                              Spot(PlayerPart.SHUFFLE_REPEAT) { Icon(PrismIcons.Repeat, null, Modifier.size(16.dp), tint = Ink) }
                          }
 diff --git a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
-index 004c82b..89364c1 100644
+index 004c82b..9f7cf44 100644
 --- a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 +++ b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 @@ -172,11 +172,23 @@ internal fun PlayerLayoutRows() {
@@ -1523,7 +1891,7 @@ index 004c82b..89364c1 100644
          PlayerBackground.GRADIENT -> SliderRow(
              tr(R.string.gradient_depth), s.view.gradientDepth, 0f..1f, ::percent, info = tr(R.string.gradient_depth_info), changed = ch("player_gradient_depth"),
          ) { prefs.setGradientDepth(it) }
-@@ -292,6 +304,29 @@ internal fun PlayerCoverRows() {
+@@ -292,6 +304,74 @@ internal fun PlayerCoverRows() {
      SliderRow(
          tr(R.string.cover_corners), s.player.artCorners.toFloat(), 0f..32f, { artCornerWords(it.roundToInt()) }, steps = 7, changed = ch("player_art_corners"),
      ) { prefs.setPlayerArtCorners(it.roundToInt()) }
@@ -1531,6 +1899,7 @@ index 004c82b..89364c1 100644
 +    SliderRow("Cover size (tablet)", s.player.wideCoverPct.toFloat(), 40f..100f, { "${it.roundToInt()}%" }) { prefs.setWideCoverPct(it.roundToInt()) }
 +    SliderRow("Cover left / right (tablet)", s.player.wideCoverX.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setWideCoverX(it.roundToInt()) }
 +    SliderRow("Cover up / down (tablet)", s.player.wideCoverY.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setWideCoverY(it.roundToInt()) }
++    SwitchRow("Hide the bottom pill in the full-screen player", s.player.hideNavPill, info = "Hides the system's bottom navigation pill (or buttons) while the full-screen player is open. Swipe up from the bottom edge to bring it back for a moment.") { prefs.setHideNavPill(it) }
 +    SwitchRow("Copy description button (tablet)", s.player.copyDescButton, info = "Shows a button by the lyrics that copies a YouTube-ready description.") { prefs.setCopyDescButton(it) }
 +    SwitchRow("3-2-1 countdown before a song (tablet)", s.player.countdown, info = "Turn on while recording a video; off for normal listening.") { prefs.setCountdown(it) }
 +    SwitchRow("Ink player (phone and tablet)", s.player.inkPlayer, info = "A white page with handwritten lyrics typed out as they are sung, and an ink-pen cover with a record behind it, redrawn a few times a second. On a phone the cover is under the words; on a tablet it is on the left, with the words on its right.") { prefs.setInkPlayer(it) }
@@ -1543,6 +1912,50 @@ index 004c82b..89364c1 100644
 +    SliderRow("Ink player: cover and record redraws per second", s.player.inkCoverFps.toFloat(), 1f..30f, { "${it.roundToInt()} /s" }) { prefs.setInkCoverFps(it.roundToInt()) }
 +    SliderRow("Ink player: tag redraws per second", s.player.inkTagFps.toFloat(), 1f..30f, { "${it.roundToInt()} /s" }) { prefs.setInkTagFps(it.roundToInt()) }
 +    SwitchRow("Ink player: show @THECHITTILYRICS tag", s.player.inkTag) { prefs.setInkTag(it) }
++    InkSettingsHeader("Ink player: cover")
++    SwitchRow("Ink cover: show the cover", s.player.inkCoverShow) { prefs.setInkCoverShow(it) }
++    PickListRow("Ink cover: style", com.prism.music.data.prefs.InkCoverStyle.entries, s.player.inkCoverStyle, { it.label }) { prefs.setInkCoverStyle(it) }
++    PickListRow("Ink cover: ink colour", com.prism.music.data.prefs.InkTone.entries, s.player.inkCoverTone, { it.label }) { prefs.setInkCoverTone(it) }
++    SliderRow("Ink cover: size", s.player.inkCoverSize, 0.4f..1.6f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkCoverSize(it) }
++    SliderRow("Ink cover: left / right", s.player.inkCoverX.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setInkCoverX(it.roundToInt()) }
++    SliderRow("Ink cover: up / down", s.player.inkCoverY.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setInkCoverY(it.roundToInt()) }
++    SliderRow("Ink cover: tilt", s.player.inkCoverTilt, -20f..20f, { "${it.roundToInt()}°" }) { prefs.setInkCoverTilt(it) }
++    SliderRow("Ink cover: opacity", s.player.inkCoverOpacity, 0.2f..1f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkCoverOpacity(it) }
++    SwitchRow("Ink cover: mirror it", s.player.inkCoverFlipH) { prefs.setInkCoverFlipH(it) }
++    SwitchRow("Ink cover: swap ink and paper", s.player.inkCoverInvert, info = "White drawing on a dark square.") { prefs.setInkCoverInvert(it) }
++    SliderRow("Ink cover: amount of solid black", s.player.inkCoverInk, 0.3f..1.8f, { "${(it * 100).roundToInt()}%" }, info = "How much of the picture turns solid.") { prefs.setInkCoverInk(it) }
++    SliderRow("Ink cover: pen hatching", s.player.inkCoverHatch, 0f..2f, { "${(it * 100).roundToInt()}%" }, info = "The thin pen lines in the in-between shades. 0 turns them off.") { prefs.setInkCoverHatch(it) }
++    SliderRow("Ink cover: gap between hatching lines", s.player.inkCoverHatchGap.toFloat(), 3f..14f, { "${it.roundToInt()} px" }) { prefs.setInkCoverHatchGap(it.roundToInt()) }
++    SliderRow("Ink cover: pen outlines", s.player.inkCoverOutline, 0f..2f, { "${(it * 100).roundToInt()}%" }, info = "Lines where the picture changes. 0 turns them off.") { prefs.setInkCoverOutline(it) }
++    SliderRow("Ink cover: how far the picture reaches before it fades", s.player.inkCoverFadeSize, 0.25f..0.72f, { "${(it * 100).roundToInt()}%" }, info = "Only when fading the cover to white at the edges is on.") { prefs.setInkCoverFadeSize(it) }
++    SliderRow("Ink cover: hand shake of the drawing", s.player.inkCoverShake, 0f..3f, { "${(it * 100).roundToInt()}%" }, info = "How much the lines wobble, so none is straight. 0 is a clean, still drawing.") { prefs.setInkCoverShake(it) }
++    SwitchRow("Ink cover: draw the frame", s.player.inkCoverFrame) { prefs.setInkCoverFrame(it) }
++    SliderRow("Ink cover: frame thickness", s.player.inkCoverFrameWidth, 0.3f..4f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkCoverFrameWidth(it) }
++    SliderRow("Ink cover: frame roughness", s.player.inkCoverFrameRough, 0f..3f, { "${(it * 100).roundToInt()}%" }, info = "How uneven and overshooting the frame's sides and corners are.") { prefs.setInkCoverFrameRough(it) }
++    SwitchRow("Ink cover: flip between three sketches", s.player.inkCoverBoil, info = "Each redraw shows a slightly different sketch, so the picture looks drawn by hand. Off keeps one still sketch.") { prefs.setInkCoverBoil(it) }
++    PickListRow("Ink cover: movement", com.prism.music.data.prefs.InkMotion.entries, s.player.inkCoverMotion, { it.label }) { prefs.setInkCoverMotion(it) }
++    SliderRow("Ink cover: movement speed", s.player.inkCoverMotionSpeed, 0.2f..3f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkCoverMotionSpeed(it) }
++    SliderRow("Ink cover: movement amount", s.player.inkCoverMotionAmount, 0f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkCoverMotionAmount(it) }
++    InkSettingsHeader("Ink player: record")
++    SwitchRow("Ink record: show the record", s.player.inkRecordShow) { prefs.setInkRecordShow(it) }
++    PickListRow("Ink record: style", com.prism.music.data.prefs.InkRecordStyle.entries, s.player.inkRecordStyle, { it.label }) { prefs.setInkRecordStyle(it) }
++    PickListRow("Ink record: ink colour", com.prism.music.data.prefs.InkTone.entries, s.player.inkRecordTone, { it.label }) { prefs.setInkRecordTone(it) }
++    SliderRow("Ink record: size", s.player.inkRecordSize, 0.4f..1.6f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkRecordSize(it) }
++    SliderRow("Ink record: how far out from the cover", s.player.inkRecordOut, 0.3f..1.8f, { "${(it * 100).roundToInt()}%" }, info = "100% puts its middle at the cover's right edge.") { prefs.setInkRecordOut(it) }
++    SliderRow("Ink record: up / down", s.player.inkRecordY, -0.6f..0.6f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkRecordY(it) }
++    SwitchRow("Ink record: in front of the cover", s.player.inkRecordInFront) { prefs.setInkRecordInFront(it) }
++    SliderRow("Ink record: number of grooves", s.player.inkRecordGrooves.toFloat(), 0f..200f, { "${it.roundToInt()}" }) { prefs.setInkRecordGrooves(it.roundToInt()) }
++    SliderRow("Ink record: groove thickness", s.player.inkRecordGrooveWidth, 0.3f..3f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkRecordGrooveWidth(it) }
++    SliderRow("Ink record: roughness of the edge", s.player.inkRecordRough, 0f..4f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkRecordRough(it) }
++    SliderRow("Ink record: hand shake of the grooves", s.player.inkRecordShake, 0f..3f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkRecordShake(it) }
++    PickListRow("Ink record: label", com.prism.music.data.prefs.InkLabelStyle.entries, s.player.inkRecordLabelStyle, { it.label }) { prefs.setInkRecordLabelStyle(it) }
++    SliderRow("Ink record: label size", s.player.inkRecordLabel, 0.15f..0.6f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkRecordLabel(it) }
++    SliderRow("Ink record: size of the centre ring", s.player.inkRecordHole, 0f..3f, { "${(it * 100).roundToInt()}%" }, info = "0 takes the ring away.") { prefs.setInkRecordHole(it) }
++    PickListRow("Ink record: spinning", com.prism.music.data.prefs.InkSpin.entries, s.player.inkRecordSpin, { it.label }) { prefs.setInkRecordSpin(it) }
++    SliderRow("Ink record: spin speed", s.player.inkRecordSpinSpeed, 5f..360f, { "${it.roundToInt()}°/s" }) { prefs.setInkRecordSpinSpeed(it) }
++    SwitchRow("Ink record: spin the other way", s.player.inkRecordSpinReverse) { prefs.setInkRecordSpinReverse(it) }
++    SwitchRow("Ink record: slide out when playing, tuck in when paused", s.player.inkRecordSlide, info = "The record slides out from behind the cover when a song plays and slides back when it is paused.") { prefs.setInkRecordSlide(it) }
++    SliderRow("Ink record: how far it slides", s.player.inkRecordSlideAmount, 0.1f..0.9f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkRecordSlideAmount(it) }
 +    SliderRow("Gap between cover and title (tablet)", s.player.wideCreditsGap.toFloat(), 0f..60f, { "${it.roundToInt()} dp" }) { prefs.setWideCreditsGap(it.roundToInt()) }
 +    // My fork: the tablet player's lyrics area.
 +    SliderRow("Lyrics gap to the screen edge (tablet)", s.player.lyricsRightGap.toFloat(), 0f..300f, { "${it.roundToInt()} dp" }) { prefs.setLyricsRightGap(it.roundToInt()) }
@@ -1553,6 +1966,19 @@ index 004c82b..89364c1 100644
      // The player cover's shape has its one home here (plan §2.6).
      PickCardsRow(
          tr(R.string.settings_player_cover_shape), CoverShape.entries, s.shapes.player, { it.label }, changed = ch("cover_shape_player"), columns = 3,
+@@ -856,3 +936,12 @@ val playerIndex: List<SettingEntry> by lazy {
+         )
+     }
+ }
++
++/** My fork: a small title between the ink player's groups of settings (lyrics, cover, record). */
++@Composable
++private fun InkSettingsHeader(title: String) {
++    Text(
++        title, Modifier.padding(start = 20.dp, end = 16.dp, top = 22.dp, bottom = 4.dp),
++        style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
++    )
++}
 diff --git a/app/src/main/res/font/caveat.ttf b/app/src/main/res/font/caveat.ttf
 new file mode 100644
 index 0000000000000000000000000000000000000000..f84acf2ce2d1b3329b194749530dbaec047e6df6
