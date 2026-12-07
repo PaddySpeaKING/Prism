@@ -675,10 +675,10 @@ index 0000000..3ff95a7
 +}
 diff --git a/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt b/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt
 new file mode 100644
-index 0000000..00d26e4
+index 0000000..90d3a6c
 --- /dev/null
 +++ b/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt
-@@ -0,0 +1,664 @@
+@@ -0,0 +1,665 @@
 +package com.prism.music.ui.player
 +
 +import android.graphics.Bitmap
@@ -725,6 +725,7 @@ index 0000000..00d26e4
 +import androidx.compose.ui.input.pointer.pointerInput
 +import androidx.compose.ui.platform.LocalContext
 +import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.text.AnnotatedString
 +import androidx.compose.ui.text.SpanStyle
 +import androidx.compose.ui.text.TextStyle
 +import androidx.compose.ui.text.buildAnnotatedString
