@@ -1,5 +1,5 @@
 diff --git a/app/src/main/java/com/prism/music/data/prefs/Settings.kt b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
-index bb89434..f39e76e 100644
+index bb89434..9f0a65e 100644
 --- a/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 +++ b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 @@ -222,7 +222,7 @@ val LyricsStyle.motion: LyricsMotion get() = when (this) {
@@ -11,7 +11,7 @@ index bb89434..f39e76e 100644
  }
  
  /** Whether a Style moves lines timed only as a whole word by word (Karaoke, Bold card and Typewriter did). */
-@@ -684,8 +684,169 @@ data class PlayerPrefs(
+@@ -684,8 +684,188 @@ data class PlayerPrefs(
      val navBand: Boolean = true,
      /** #591 (1.8.8.5): the Vinyl layout's tonearm as it was, or with its head bent in toward the spindle as on a real turntable. */
      val tonearm: TonearmStyle = TonearmStyle.CLASSIC,
@@ -121,6 +121,17 @@ index bb89434..f39e76e 100644
 +    val bgOpacity: Float = 1f,
 +    val bgLowGpu: Boolean = false,
 +    val bgMotionAmount: Float = 1.5f,
++    val bgStyle: BgStyle = BgStyle.MESH,
++    val bgFlowSpeed: Float = 0.5f,
++    val bgBlobs: Int = 6,
++    val bgBlobSize: Float = 1f,
++    val bgRandom: Boolean = true,
++    val bgSaturation: Float = 1f,
++    val bgDarken: Float = 0.35f,
++    val inkBest: Boolean = true,
++    val inkBestX: Int = 0,
++    val inkBestY: Int = 0,
++    val inkBestSize: Float = 1f,
  )
  
 +/** My fork: the handwriting fonts of the ink player (all free, open-licence fonts). */
@@ -176,12 +187,20 @@ index bb89434..f39e76e 100644
 +/** My fork: the ways the player's color mesh can move. */
 +enum class MeshMotion(val label: String) {
 +    DRIFT("Drift"), SWAY("Sway"), BREATHE("Breathe"), TILT("Slow tilt"), FIGURE8("Figure 8"), SWIRL("Swirl"), SWEEP("Sweep"), AURORA("Aurora"),
++    // The movements below never go the same way twice: each follows a path made of several slow waves that don't line up.
++    WANDER("Wander (never the same path)"), ROAM("Roam (wander and turn)"), TUMBLE("Tumble (3D tilt)"), PAN_ZOOM("Pan and zoom"),
++    FLUTTER("Flutter (small quick shimmer)"), SPIN_BACK("Spin and reverse"), SURGE("Surge (uneven pulses)"),
++}
++
++/** My fork: how the player's background is drawn: the cover's colour mesh as it was, or one of the flowing styles that move every colour. */
++enum class BgStyle(val label: String) {
++    MESH("Colour mesh (as before)"), LIQUID("Liquid flow"), BLOBS("Flowing blobs"), APPLE("Apple Music style"), LAVA("Lava lamp"), SILK("Silk waves"),
 +}
 +
  /** #591: the Vinyl layout's tonearm. */
  enum class TonearmStyle(val label: String) { CLASSIC(tr(R.string.tonearm_classic)), TURNTABLE(tr(R.string.tonearm_turntable)) }
  /**
-@@ -964,7 +1125,7 @@ enum class PlayerPart(val label: String) {
+@@ -964,7 +1144,7 @@ enum class PlayerPart(val label: String) {
      HANDLE(tr(R.string.handle_at_the_top)), FROM_ALBUM(tr(R.string.from_the_album)), COVER(tr(R.string.cover)),
      TITLE(tr(R.string.title)), ARTIST(tr(R.string.artist)), LIKE(tr(R.string.widget_like)), MENU(tr(R.string.song_menu)),
      LYRIC_LINE(tr(R.string.current_lyric)), PROGRESS(tr(R.string.progress_bar)), TIMES(tr(R.string.times)),
@@ -190,7 +209,7 @@ index bb89434..f39e76e 100644
      /** Shown only while Crossfade is on (Settings → Sound): the mark where the next song comes in, and the covers blending. */
      CROSSFADE_MARK(tr(R.string.crossfade_mark)), BLEND_COVERS(tr(R.string.cover_and_title_blend_too)),
      SHUFFLE_REPEAT(tr(R.string.shuffle_repeat)), VOLUME(tr(R.string.volume)), BUTTONS(tr(R.string.buttons)),
-@@ -972,7 +1133,7 @@ enum class PlayerPart(val label: String) {
+@@ -972,7 +1152,7 @@ enum class PlayerPart(val label: String) {
  
      companion object {
          /** The parts with no switch of their own before 1.8.0: hidden ones are kept by name in [PlayerParts.hidden]. */
@@ -199,7 +218,7 @@ index bb89434..f39e76e 100644
          /** Only on the player (and in the editor) while Crossfade is on. */
          val CROSSFADE = setOf(CROSSFADE_MARK, BLEND_COVERS)
      }
-@@ -2339,6 +2500,107 @@ class SettingsRepository(
+@@ -2339,6 +2519,118 @@ class SettingsRepository(
          val playerBackground = stringPreferencesKey("player_background")
          val playerBackdropShow = floatPreferencesKey("player_backdrop_show")
          val playerArtCorners = intPreferencesKey("player_art_corners")
@@ -304,10 +323,21 @@ index bb89434..f39e76e 100644
 +        val bgOpacity = floatPreferencesKey("bg_opacity")
 +        val bgLowGpu = booleanPreferencesKey("bg_low_gpu")
 +        val bgMotionAmount = floatPreferencesKey("bg_motion_amount")
++        val bgStyle = stringPreferencesKey("bg_style")
++        val bgFlowSpeed = floatPreferencesKey("bg_flow_speed")
++        val bgBlobs = intPreferencesKey("bg_blobs")
++        val bgBlobSize = floatPreferencesKey("bg_blob_size")
++        val bgRandom = booleanPreferencesKey("bg_random")
++        val bgSaturation = floatPreferencesKey("bg_saturation")
++        val bgDarken = floatPreferencesKey("bg_darken")
++        val inkBest = booleanPreferencesKey("ink_best")
++        val inkBestX = intPreferencesKey("ink_best_x")
++        val inkBestY = intPreferencesKey("ink_best_y")
++        val inkBestSize = floatPreferencesKey("ink_best_size")
          val transportStyle = stringPreferencesKey("transport_style")
          val coverSize = stringPreferencesKey("cover_size")
          val scrubberStyle = stringPreferencesKey("scrubber_style")
-@@ -3186,6 +3448,107 @@ class SettingsRepository(
+@@ -3186,6 +3478,118 @@ class SettingsRepository(
                  handle = p[K.playerHandle] ?: d.player.handle,
                  navBand = p[K.playerNavBand] ?: d.player.navBand,
                  tonearm = p.enum(K.vinylTonearmStyle, d.player.tonearm),
@@ -412,10 +442,21 @@ index bb89434..f39e76e 100644
 +                bgOpacity = (p[K.bgOpacity] ?: d.player.bgOpacity).coerceIn(0.1f, 1f),
 +                bgLowGpu = p[K.bgLowGpu] ?: d.player.bgLowGpu,
 +                bgMotionAmount = (p[K.bgMotionAmount] ?: d.player.bgMotionAmount).coerceIn(0.5f, 3f),
++                bgStyle = p.enum(K.bgStyle, d.player.bgStyle),
++                bgFlowSpeed = (p[K.bgFlowSpeed] ?: d.player.bgFlowSpeed).coerceIn(0.1f,1f),
++                bgBlobs = (p[K.bgBlobs] ?: d.player.bgBlobs).coerceIn(3,10),
++                bgBlobSize = (p[K.bgBlobSize] ?: d.player.bgBlobSize).coerceIn(0.5f,1.8f),
++                bgRandom = p[K.bgRandom] ?: d.player.bgRandom,
++                bgSaturation = (p[K.bgSaturation] ?: d.player.bgSaturation).coerceIn(0.4f,2f),
++                bgDarken = (p[K.bgDarken] ?: d.player.bgDarken).coerceIn(0f,0.8f),
++                inkBest = p[K.inkBest] ?: d.player.inkBest,
++                inkBestX = (p[K.inkBestX] ?: d.player.inkBestX).coerceIn(-400,400),
++                inkBestY = (p[K.inkBestY] ?: d.player.inkBestY).coerceIn(-400,400),
++                inkBestSize = (p[K.inkBestSize] ?: d.player.inkBestSize).coerceIn(0.6f,2f),
              ),
              tv = TvPrefs(
                  ambientMinutes = (p[K.tvAmbientMinutes] ?: d.tv.ambientMinutes).coerceIn(0, 60),
-@@ -3802,6 +4165,107 @@ class SettingsRepository(
+@@ -3802,6 +4206,118 @@ class SettingsRepository(
      fun setPlayerBackground(v: PlayerBackground) = edit { it[K.playerBackground] = v.name }
      fun setPlayerBackdropShow(v: Float) = edit { it[K.playerBackdropShow] = v }
      fun setPlayerArtCorners(v: Int) = edit { it[K.playerArtCorners] = v }
@@ -520,6 +561,17 @@ index bb89434..f39e76e 100644
 +    fun setBgOpacity(v: Float) = edit { it[K.bgOpacity] = v }
 +    fun setBgLowGpu(v: Boolean) = edit { it[K.bgLowGpu] = v }
 +    fun setBgMotionAmount(v: Float) = edit { it[K.bgMotionAmount] = v }
++    fun setBgStyle(v: BgStyle) = edit { it[K.bgStyle] = v.name }
++    fun setBgFlowSpeed(v: Float) = edit { it[K.bgFlowSpeed] = v }
++    fun setBgBlobs(v: Int) = edit { it[K.bgBlobs] = v }
++    fun setBgBlobSize(v: Float) = edit { it[K.bgBlobSize] = v }
++    fun setBgRandom(v: Boolean) = edit { it[K.bgRandom] = v }
++    fun setBgSaturation(v: Float) = edit { it[K.bgSaturation] = v }
++    fun setBgDarken(v: Float) = edit { it[K.bgDarken] = v }
++    fun setInkBest(v: Boolean) = edit { it[K.inkBest] = v }
++    fun setInkBestX(v: Int) = edit { it[K.inkBestX] = v }
++    fun setInkBestY(v: Int) = edit { it[K.inkBestY] = v }
++    fun setInkBestSize(v: Float) = edit { it[K.inkBestSize] = v }
      fun setTransportStyle(v: TransportStyle) = edit { it[K.transportStyle] = v.name }
      fun setCoverSize(v: CoverSize) = edit { it[K.coverSize] = v.name }
      fun setScrubberStyle(v: ScrubberStyle) = edit { it[K.scrubberStyle] = v.name }
@@ -564,11 +616,46 @@ index 3f58f07..358ce30 100644
          refresh()
          if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) _jumps.value++
      }
+diff --git a/app/src/main/java/com/prism/music/ui/components/SystemBars.kt b/app/src/main/java/com/prism/music/ui/components/SystemBars.kt
+index 4003e67..d7eb89b 100644
+--- a/app/src/main/java/com/prism/music/ui/components/SystemBars.kt
++++ b/app/src/main/java/com/prism/music/ui/components/SystemBars.kt
+@@ -16,6 +16,9 @@ object SystemBars {
+     /** The full player is up (with its lyrics or queue): "Hide it on the player" hides the status bar then. */
+     @Volatile var playerUp = false
+ 
++    /** My fork: "Hide the bottom pill in the full-screen player" is on and the player is open: every re-show of the bars keeps the pill hidden. */
++    @Volatile var navPillHidden = false
++
+     /** Whether [s] hides the status bar now: everywhere, or only while the player is up (Reddit, 1.7.9.1). */
+     fun hidden(s: AppSettings): Boolean = s.hideStatusBar || (s.hideStatusBarPlayer && playerUp)
+ 
+@@ -27,6 +30,10 @@ object SystemBars {
+     fun apply(ctl: WindowInsetsControllerCompat?, hideStatus: Boolean) {
+         ctl ?: return
+         ctl.show(WindowInsetsCompat.Type.systemBars())
++        if (navPillHidden) {
++            ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
++            ctl.hide(WindowInsetsCompat.Type.navigationBars())
++        }
+         if (hideStatus) {
+             ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+             ctl.hide(WindowInsetsCompat.Type.statusBars())
 diff --git a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
-index 8f8f308..95d223e 100644
+index 8f8f308..76a5251 100644
 --- a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
-@@ -240,6 +240,11 @@ fun ArtworkMeshBackdrop(
+@@ -21,7 +21,9 @@ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.drawWithContent
+ import androidx.compose.ui.graphics.asAndroidBitmap
++import androidx.compose.ui.graphics.drawscope.rotate
+ import androidx.compose.ui.graphics.drawscope.scale
++import androidx.compose.ui.graphics.drawscope.withTransform
+ import androidx.compose.ui.layout.onSizeChanged
+ import androidx.compose.ui.graphics.Brush
+ import androidx.compose.ui.graphics.Color
+@@ -240,6 +242,11 @@ fun ArtworkMeshBackdrop(
       * instead snaps it back to rest, and its loop starts again from the top: two jumps.
       */
      held: Boolean = false,
@@ -580,11 +667,14 @@ index 8f8f308..95d223e 100644
  ) {
      var shown by remember { mutableStateOf(mesh) }
      var incoming by remember { mutableStateOf<ArtworkMesh?>(null) }
-@@ -262,9 +267,13 @@ fun ArtworkMeshBackdrop(
+@@ -262,9 +269,16 @@ fun ArtworkMeshBackdrop(
      val move = meshDrift(speed).takeUnless { com.prism.music.ui.theme.LocalUi.current.reduceMotion }
      // Its place in the loop, kept while held: no frames are asked for then, and it goes on from the same place after.
      val drift = remember { DriftPhase() }
 -    if (move != null && !held) LaunchedEffect(move.loopMs) {
++    // Where the never-repeating movements start: different for every cover, and different each time the player is opened.
++    val session = remember { Random.nextFloat() * 50f }
++    val songSeed = remember(shown) { (System.identityHashCode(shown) and 0xFFF) / 97f } + session
 +    if (move != null && !held) LaunchedEffect(move.loopMs, lowGpu) {
 +        var lastUpdate = 0L
          try {
@@ -596,7 +686,7 @@ index 8f8f308..95d223e 100644
          } finally { drift.hold() }
      }
      val tone = remember(intensity) {
-@@ -295,10 +304,68 @@ fun ArtworkMeshBackdrop(
+@@ -295,10 +309,113 @@ fun ArtworkMeshBackdrop(
              .graphicsLayer {
                  val m = move ?: return@graphicsLayer
                  val t = drift.value
@@ -604,6 +694,7 @@ index 8f8f308..95d223e 100644
 -                scaleX = s; scaleY = s
 -                translationX = size.width * m.reachX * kotlin.math.cos(t)
 -                translationY = size.height * m.reachY * kotlin.math.sin(t)
++                val ts = drift.seconds
 +                // My fork: each way of moving keeps the layer big enough that its edges never show.
 +                val amt = motionAmount.coerceIn(0.5f, 3f)
 +                val rx = m.reachX * amt
@@ -655,6 +746,50 @@ index 8f8f308..95d223e 100644
 +                        translationX = size.width * across * kotlin.math.sin(t)
 +                        translationY = size.height * down * kotlin.math.sin(t * 2)
 +                    }
++                    com.prism.music.data.prefs.MeshMotion.WANDER -> {
++                        scaleX = covers; scaleY = covers
++                        translationX = size.width * rx * wob(ts, songSeed)
++                        translationY = size.height * ry * wob(ts * 0.83f, songSeed + 5f)
++                    }
++                    com.prism.music.data.prefs.MeshMotion.ROAM -> {
++                        val deg = minOf(8f * amt, 40f)
++                        val rad = deg * 0.0174533f
++                        val s = kotlin.math.cos(rad) + ratio * kotlin.math.sin(rad) + 2f * maxOf(rx, ry) + 0.1f
++                        scaleX = s; scaleY = s
++                        rotationZ = deg * wob(ts * 0.6f, songSeed + 9f)
++                        translationX = size.width * rx * wob(ts, songSeed)
++                        translationY = size.height * ry * wob(ts * 0.83f, songSeed + 5f)
++                    }
++                    com.prism.music.data.prefs.MeshMotion.TUMBLE -> {
++                        val s = 1.22f + 0.16f * amt
++                        scaleX = s; scaleY = s
++                        rotationX = minOf(14f * amt, 40f) * wob(ts * 0.7f, songSeed)
++                        rotationY = minOf(14f * amt, 40f) * wob(ts * 0.55f, songSeed + 3f)
++                        rotationZ = 3f * amt * wob(ts * 0.4f, songSeed + 8f)
++                    }
++                    com.prism.music.data.prefs.MeshMotion.PAN_ZOOM -> {
++                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f + 0.5f * wob(ts * 0.3f, songSeed), 0.5f + 0.5f * wob(ts * 0.27f, songSeed + 2f))
++                        val s = 1.12f + 0.16f * amt * (0.5f + 0.5f * wob(ts * 0.45f, songSeed + 7f))
++                        scaleX = s; scaleY = s
++                    }
++                    com.prism.music.data.prefs.MeshMotion.FLUTTER -> {
++                        scaleX = 1.07f + 0.02f * amt; scaleY = scaleX
++                        translationX = size.width * 0.012f * amt * wob(ts * 3.1f, songSeed)
++                        translationY = size.height * 0.012f * amt * wob(ts * 2.7f, songSeed + 4f)
++                        rotationZ = 1.5f * amt * wob(ts * 2.3f, songSeed + 6f)
++                    }
++                    com.prism.music.data.prefs.MeshMotion.SPIN_BACK -> {
++                        val s = kotlin.math.sqrt(ratio * ratio + 1f) + 0.05f
++                        scaleX = s; scaleY = s
++                        rotationZ = 90f * amt * wob(ts * 0.35f, songSeed)
++                    }
++                    com.prism.music.data.prefs.MeshMotion.SURGE -> {
++                        val pulse = maxOf(0f, wob(ts * 0.8f, songSeed)).let { it * it }
++                        val s = covers + 0.04f + 0.2f * amt * pulse
++                        scaleX = s; scaleY = s
++                        translationX = size.width * rx * 0.6f * wob(ts * 0.5f, songSeed + 5f)
++                        translationY = size.height * ry * 0.6f * wob(ts * 0.4f, songSeed + 1f)
++                    }
 +                    // A mix: a drift, a slight tilt and a breath, never quite repeating its look.
 +                    com.prism.music.data.prefs.MeshMotion.AURORA -> {
 +                        val deg = minOf(6f * amt, 30f)
@@ -669,7 +804,7 @@ index 8f8f308..95d223e 100644
              }
              // As Modifier.blur(radius) is made (clamped edges, clipped to its bounds), its effect set only while the
              // pictures aren't there: a layer with no effect is no offscreen picture and no blur pass.
-@@ -416,10 +483,17 @@ internal fun bakeMeshBlur(mesh: ArtworkMesh, width: Int, height: Int, seamPx: In
+@@ -416,10 +533,17 @@ internal fun bakeMeshBlur(mesh: ArtworkMesh, width: Int, height: Int, seamPx: In
      val bmp = img.asAndroidBitmap()
      val px = IntArray(sw * sh)
      bmp.getPixels(px, 0, sw, 0, 0, sw, sh)
@@ -691,7 +826,7 @@ index 8f8f308..95d223e 100644
  }
  
  /** A Gaussian blur of opaque [px] ([w] × [h]) in place, [sx] / [sy] its sigmas across and down, its edges clamped. */
-@@ -453,6 +527,71 @@ internal fun gaussianBlur(px: IntArray, w: Int, h: Int, sx: Float, sy: Float) {
+@@ -453,6 +577,71 @@ internal fun gaussianBlur(px: IntArray, w: Int, h: Int, sx: Float, sy: Float) {
      pass(tmp, px, kernel(sy), false)
  }
  
@@ -763,6 +898,243 @@ index 8f8f308..95d223e 100644
  /**
   * How the color mesh drifts at [speed] (0 still … 1 lively): one loop in [loopMs], reaching [reachX] / [reachY] of the
   * screen to the sides and up and down, drawn [scale] times its size (breathing a little round it) so its edges never
+@@ -486,12 +675,17 @@ internal class DriftPhase {
+     /** Read in the drawn layer only, so a frame's move is a redraw of the layer, not a recomposition. */
+     val value: Float get() = phase.floatValue
+ 
++    /** Seconds since it began (counted at the same pace as the loop, never looping within a day): the new, never-repeating movements read this. */
++    private val clock = androidx.compose.runtime.mutableFloatStateOf(0f)
++    val seconds: Float get() = clock.floatValue
++
+     fun advance(frameNanos: Long, loopMs: Int) {
+         val last = lastNanos
+         lastNanos = frameNanos
+         if (last < 0 || loopMs <= 0) return
+         val step = (frameNanos - last).coerceAtLeast(0L) / 1_000_000.0 / loopMs * TWO_PI
+         phase.floatValue = ((phase.floatValue + step) % TWO_PI).toFloat()
++        clock.floatValue = (clock.floatValue + (frameNanos - last).coerceAtLeast(0L) / 1_000_000_000f * (16_000f / loopMs)) % 20_000f
+     }
+ 
+     fun hold() { lastNanos = -1L }
+@@ -666,3 +860,218 @@ fun FullArtworkBlurBackdrop(image: ImageBitmap?, modifier: Modifier = Modifier,
+     }
+ }
+ 
++
++
++// ------------------------------------------------------------------------------------------------------------------
++// My fork: the flowing player backgrounds. Every colour of the cover moves (not only the dark ones), along paths made of
++// several slow waves that never line up, so a song's background doesn't keep going the same way round.
++// ------------------------------------------------------------------------------------------------------------------
++
++/** A smooth, never-repeating wander between -1 and 1: three waves whose speeds don't divide each other, started at [s]. */
++internal fun wob(t: Float, s: Float): Float =
++    (kotlin.math.sin(t * 0.37f + s * 1.7f) + 0.7f * kotlin.math.sin(t * 0.61f + s * 3.1f + 1.3f) + 0.45f * kotlin.math.sin(t * 0.97f + s * 5.3f + 2.1f)) / 2.15f
++
++/** Seconds of flow, counted at [advance]'s pace and held while the player is covered. */
++internal class FlowClock {
++    private val s = androidx.compose.runtime.mutableFloatStateOf(0f)
++    private var last = -1L
++    val seconds: Float get() = s.floatValue
++    fun advance(now: Long, rate: Float) {
++        val l = last
++        last = now
++        if (l < 0) return
++        s.floatValue = (s.floatValue + (now - l).coerceAtLeast(0L) / 1_000_000_000f * rate) % 20_000f
++    }
++    fun hold() { last = -1L }
++}
++
++/** Up to [count] colours of the cover that differ most from each other (a two-colour cover gives those two first), their strength set by [sat]. */
++internal fun paletteOf(mesh: ArtworkMesh, count: Int, sat: Float): List<Color> {
++    val img = mesh.image
++    val w = img.width; val h = img.height
++    if (w <= 0 || h <= 0) return listOf(Color.Black)
++    val px = IntArray(w * h)
++    img.readPixels(px, 0, 0, w, h)
++    val g = 4
++    val cells = ArrayList<FloatArray>()
++    for (cy in 0 until g) for (cx in 0 until g) {
++        var r = 0f; var gr = 0f; var bl = 0f; var n = 0
++        for (y in (cy * h / g) until ((cy + 1) * h / g)) for (x in (cx * w / g) until ((cx + 1) * w / g)) {
++            val c = px[y * w + x]
++            r += ((c shr 16) and 0xFF) / 255f; gr += ((c shr 8) and 0xFF) / 255f; bl += (c and 0xFF) / 255f; n++
++        }
++        if (n > 0) cells.add(floatArrayOf(r / n, gr / n, bl / n))
++    }
++    if (cells.isEmpty()) return listOf(Color.Black)
++    fun dist(a: FloatArray, b: FloatArray) = (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])
++    val mean = floatArrayOf(cells.sumOf { it[0].toDouble() }.toFloat() / cells.size, cells.sumOf { it[1].toDouble() }.toFloat() / cells.size, cells.sumOf { it[2].toDouble() }.toFloat() / cells.size)
++    val chosen = ArrayList<FloatArray>()
++    chosen.add(cells.maxByOrNull { dist(it, mean) }!!)
++    while (chosen.size < count) {
++        chosen.add(cells.maxByOrNull { c -> chosen.minOf { dist(it, c) } }!!)
++    }
++    return chosen.map {
++        val lum = 0.299f * it[0] + 0.587f * it[1] + 0.114f * it[2]
++        Color(
++            (lum + (it[0] - lum) * sat).coerceIn(0f, 1f), (lum + (it[1] - lum) * sat).coerceIn(0f, 1f), (lum + (it[2] - lum) * sat).coerceIn(0f, 1f),
++        )
++    }
++}
++
++private const val LIQUID_AGSL = """
++uniform float2 res;
++uniform float t;
++uniform float seed;
++uniform float3 c0;
++uniform float3 c1;
++uniform float3 c2;
++uniform float3 c3;
++half4 main(float2 fc) {
++    float2 p = fc / res.y * 1.7 + float2(seed, seed * 0.7) + float2(t * 0.021, -t * 0.017);
++    for (int i = 1; i < 5; i++) {
++        float fi = float(i);
++        p += float2(0.6 / fi * sin(fi * p.y * 1.7 + t * 0.35 + seed), 0.6 / fi * cos(fi * p.x * 1.9 - t * 0.31 + seed * 1.3));
++    }
++    float a = 0.5 + 0.5 * sin(p.x * 1.3 + p.y * 0.7 + t * 0.2);
++    float b = 0.5 + 0.5 * sin(p.y * 1.1 - p.x * 0.9 - t * 0.17 + 2.0);
++    float3 col = mix(mix(c0, c1, a), mix(c2, c3, a), b);
++    return half4(half3(col), 1.0);
++}
++"""
++
++/** The liquid flow's shader (Android 13 and up): colours folded into each other by a warped field. */
++@androidx.annotation.RequiresApi(33)
++internal class LiquidShader {
++    private val shader = android.graphics.RuntimeShader(LIQUID_AGSL)
++    fun brush(pal: List<Color>, t: Float, seed: Float, w: Float, h: Float): Brush {
++        shader.setFloatUniform("res", w, h)
++        shader.setFloatUniform("t", t)
++        shader.setFloatUniform("seed", seed)
++        for (i in 0 until 4) {
++            val c = pal[i % pal.size]
++            val name = "c$i"
++            shader.setFloatUniform(name, c.red, c.green, c.blue)
++        }
++        return androidx.compose.ui.graphics.ShaderBrush(shader)
++    }
++}
++
++private fun DrawScope.soft(c: Color, a: Float, center: androidx.compose.ui.geometry.Offset, r: Float, hard: Boolean = false) {
++    val brush = if (hard) Brush.radialGradient(0f to c.copy(alpha = a), 0.55f to c.copy(alpha = a), 1f to c.copy(alpha = 0f), center = center, radius = r)
++        else Brush.radialGradient(listOf(c.copy(alpha = a), c.copy(alpha = 0f)), center = center, radius = r)
++    drawCircle(brush, radius = r, center = center)
++}
++
++private fun DrawScope.drawFlow(
++    style: com.prism.music.data.prefs.BgStyle, pal: List<Color>, t: Float, seed: Float, n: Int, sizeK: Float, alpha: Float, darken: Float,
++    liquid: LiquidShader?,
++) {
++    val w = size.width; val h = size.height; val m = maxOf(w, h)
++    val mean = Color(pal.map { it.red }.average().toFloat() * 0.55f, pal.map { it.green }.average().toFloat() * 0.55f, pal.map { it.blue }.average().toFloat() * 0.55f)
++    if (style == com.prism.music.data.prefs.BgStyle.LIQUID && liquid != null && Build.VERSION.SDK_INT >= 33) {
++        drawRect(liquid.brush(pal, t, seed, w, h), alpha = alpha)
++    } else {
++        drawRect(mean, alpha = alpha)
++        when (style) {
++            com.prism.music.data.prefs.BgStyle.APPLE -> for (i in 0 until n) {
++                val s = seed + i * 7.31f
++                val cx = w * (0.5f + 0.5f * wob(t * 0.7f, s)); val cy = h * (0.5f + 0.5f * wob(t * 0.6f + 3f, s + 11f))
++                val r = m * sizeK * (0.55f + 0.2f * wob(t * 0.4f, s + 23f))
++                val center = androidx.compose.ui.geometry.Offset(cx, cy)
++                withTransform({
++                    rotate(wob(t * 0.25f, s + 31f) * 200f + t * 3f * (if (i % 2 == 0) 1f else -1f), center)
++                    scale(1f, 0.55f, center)
++                }) { soft(pal[i % pal.size], 0.95f * alpha, center, r) }
++            }
++            com.prism.music.data.prefs.BgStyle.LAVA -> for (i in 0 until n) {
++                val s = seed + i * 6.13f
++                val cx = w * (0.5f + 0.3f * wob(t * 0.5f, s)); val cy = h * (0.5f + 0.62f * wob(t * 0.9f + 2f, s + 7f))
++                val r = m * sizeK * (0.2f + 0.16f * (0.5f + 0.5f * wob(t * 0.6f, s + 17f)))
++                soft(pal[i % pal.size], alpha, androidx.compose.ui.geometry.Offset(cx, cy), r, hard = true)
++            }
++            com.prism.music.data.prefs.BgStyle.SILK -> for (i in 0 until n) {
++                val s = seed + i * 5.3f
++                val baseY = h * (0.1f + 0.85f * i / n) + h * 0.08f * wob(t * 0.6f, s)
++                val amp = h * sizeK * (0.05f + 0.05f * (0.5f + 0.5f * wob(t * 0.4f, s + 4f)))
++                val path = androidx.compose.ui.graphics.Path()
++                val steps = 28
++                for (k in 0..steps) {
++                    val x = w * k / steps
++                    val y = baseY + amp * kotlin.math.sin(x / w * 6.2832f * (1.1f + 0.15f * (i % 3)) + t * (0.5f + 0.12f * i) + s) + amp * 0.7f * wob(x / w * 9f + t * 0.25f, s + 9f)
++                    if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
++                }
++                path.lineTo(w, h); path.lineTo(0f, h); path.close()
++                val c = pal[i % pal.size]
++                drawPath(path, Brush.verticalGradient(listOf(c.copy(alpha = 0.9f * alpha), c.copy(alpha = 0.3f * alpha)), startY = baseY - amp, endY = h))
++            }
++            else -> for (i in 0 until n) {
++                val s = seed + i * 7.31f
++                val cx = w * (0.5f + 0.55f * wob(t * 0.8f, s)); val cy = h * (0.5f + 0.55f * wob(t * 0.7f + 3f, s + 11f))
++                val r = m * sizeK * (0.42f + 0.25f * (0.5f + 0.5f * wob(t * 0.5f, s + 23f)))
++                soft(pal[i % pal.size], 0.95f * alpha, androidx.compose.ui.geometry.Offset(cx, cy), r)
++            }
++        }
++    }
++    // A veil that deepens towards the bottom, so the white type and controls read on a bright cover.
++    drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = darken * 0.25f * alpha), 1f to Color.Black.copy(alpha = (darken * 1.2f).coerceAtMost(0.85f) * alpha)))
++}
++
++/**
++ * The flowing backgrounds: [style] liquid flow, flowing blobs, Apple Music style, lava lamp or silk waves. Every colour of the
++ * cover moves, along a path that doesn't repeat; a new cover is faded in as the mesh does.
++ */
++@Composable
++fun FlowBackdrop(
++    mesh: ArtworkMesh?,
++    style: com.prism.music.data.prefs.BgStyle,
++    modifier: Modifier = Modifier,
++    speed: Float = 0.5f,
++    held: Boolean = false,
++    lowGpu: Boolean = false,
++    blobs: Int = 6,
++    blobSize: Float = 1f,
++    random: Boolean = true,
++    saturation: Float = 1f,
++    darken: Float = 0.35f,
++) {
++    var shown by remember { mutableStateOf(mesh) }
++    var incoming by remember { mutableStateOf<ArtworkMesh?>(null) }
++    val fade = remember { Animatable(0f) }
++    LaunchedEffect(mesh) {
++        val next = mesh ?: return@LaunchedEffect
++        incoming?.let { shown = it }
++        incoming = null
++        val current = shown
++        if (next === current) return@LaunchedEffect
++        if (current == null) { shown = next; return@LaunchedEffect }
++        incoming = next
++        fade.snapTo(0f)
++        fade.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
++        shown = next
++        incoming = null
++    }
++    val clock = remember { FlowClock() }
++    val reduce = com.prism.music.ui.theme.LocalUi.current.reduceMotion
++    if (!held && !reduce && speed > 0.01f) LaunchedEffect(speed, lowGpu) {
++        var lastUpdate = 0L
++        try {
++            while (true) androidx.compose.animation.core.withInfiniteAnimationFrameNanos { now ->
++                if (!lowGpu || now - lastUpdate >= 32_000_000L) { lastUpdate = now; clock.advance(now, speed * 2f) }
++            }
++        } finally { clock.hold() }
++    }
++    val count = blobs.coerceIn(3, 10)
++    val session = remember(random) { if (random) Random.nextFloat() * 50f else 0f }
++    val palShown = remember(shown, saturation, count) { shown?.let { paletteOf(it, maxOf(4, count), saturation) } }
++    val palIncoming = remember(incoming, saturation, count) { incoming?.let { paletteOf(it, maxOf(4, count), saturation) } }
++    val seedShown = remember(shown, session, random) { (if (random) (System.identityHashCode(shown) and 0xFFF) / 97f else 0f) + session }
++    val seedIncoming = remember(incoming, session, random) { (if (random) (System.identityHashCode(incoming) and 0xFFF) / 97f else 0f) + session }
++    // One shader for each of the two covers while one fades into the other (a shader's values are read when it is drawn).
++    val shaderA = remember { if (Build.VERSION.SDK_INT >= 33) runCatching { LiquidShader() }.getOrNull() else null }
++    val shaderB = remember { if (Build.VERSION.SDK_INT >= 33) runCatching { LiquidShader() }.getOrNull() else null }
++    Canvas(modifier.fillMaxSize().background(PlayerFallbackBackdrop)) {
++        val t = clock.seconds
++        palShown?.let { drawFlow(style, it, t, seedShown, count, blobSize, 1f, darken, shaderA) }
++        palIncoming?.let { drawFlow(style, it, t, seedIncoming, count, blobSize, fade.value, darken, shaderB) }
++    }
++}
 diff --git a/app/src/main/java/com/prism/music/ui/player/DescriptionBuilder.kt b/app/src/main/java/com/prism/music/ui/player/DescriptionBuilder.kt
 new file mode 100644
 index 0000000..3ff95a7
@@ -819,15 +1191,16 @@ index 0000000..3ff95a7
 +}
 diff --git a/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt b/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt
 new file mode 100644
-index 0000000..8b36d38
+index 0000000..aa9a65b
 --- /dev/null
 +++ b/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt
-@@ -0,0 +1,854 @@
+@@ -0,0 +1,890 @@
 +package com.prism.music.ui.player
 +
 +import android.graphics.Bitmap
 +import androidx.compose.foundation.Canvas
 +import androidx.compose.foundation.background
++import androidx.compose.foundation.border
 +import androidx.compose.foundation.gestures.awaitEachGesture
 +import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 +import androidx.compose.foundation.gestures.detectTapGestures
@@ -1190,6 +1563,18 @@ index 0000000..8b36d38
 +    val ly = lyLookOf(look)
 +    val countNow by pc.countdown.collectAsState()
 +    var controls by remember { mutableStateOf(false) }
++    var bestShown by remember { mutableStateOf(false) }
++    val lookNow by androidx.compose.runtime.rememberUpdatedState(look)
++    val bestNow by c.bestParts.current.collectAsState()
++    val bestStart = bestNow?.takeIf { it.songId == song.id }?.startMs
++    val bestStartNow by androidx.compose.runtime.rememberUpdatedState(bestStart)
++    LaunchedEffect(song.id) { bestShown = false }
++    val bestCtx = LocalContext.current
++    fun toggleBest() {
++        if (bestShown) bestShown = false
++        else if (bestStartNow == null) android.widget.Toast.makeText(bestCtx, "No best part for this song yet", android.widget.Toast.LENGTH_SHORT).show()
++        else bestShown = true
++    }
 +    val family = remember(font) { inkFamily(font) }
 +    val coverLook = coverLookOf(look.copy(inkCoverFade = coverFade))
 +    val inks = produceState<List<ImageBitmap>?>(null, artUrl, coverLook) {
@@ -1225,7 +1610,11 @@ index 0000000..8b36d38
 +
 +    BoxWithConstraints(
 +        Modifier.fillMaxSize().background(Color.White)
-+            .then(if (look.inkCtl) Modifier.twoFingerTap { controls = !controls } else Modifier)
++            .then(if (look.inkCtl || look.inkBest) Modifier.twoFingerTap { fingers ->
++                val l = lookNow
++                // Three fingers: the Best part button; two: the controls.
++                if (fingers >= 3) { if (l.inkBest) toggleBest() } else if (l.inkCtl) controls = !controls
++            } else Modifier)
 +            .then(dismissGesture).pointerInput(Unit) { detectTapGestures(onTap = { onTogglePlay() }) },
 +    ) {
 +        val w = maxWidth
@@ -1295,6 +1684,22 @@ index 0000000..8b36d38
 +            countNow.toString(), color = Color.Black, fontFamily = family, fontWeight = FontWeight.Bold, fontSize = 150.sp,
 +            textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center),
 +        )
++        if (bestShown && look.inkBest && bestStart != null) {
++            // Under the cover: the same jump the Best part button makes, drawn as a plain ink tag.
++            val k = look.inkBestSize
++            Box(
++                Modifier.offset(coverLeft + cs / 2f + look.inkCoverX.dp + look.inkBestX.dp - 100.dp, coverTop + cs / 2f + csDp / 2f + 16.dp + look.inkBestY.dp).width(200.dp),
++                contentAlignment = Alignment.Center,
++            ) {
++                Text(
++                    "Best part", color = Color.Black, fontFamily = family, fontWeight = FontWeight.Bold, fontSize = (20f * k).sp,
++                    modifier = Modifier.background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(50))
++                        .border(2.dp, Color.Black, androidx.compose.foundation.shape.RoundedCornerShape(50))
++                        .pointerInput(bestStart) { detectTapGestures(onTap = { pc.seekToLyric(bestStart); bestShown = false }) }
++                        .padding(horizontal = (18f * k).dp, vertical = (6f * k).dp),
++                )
++            }
++        }
 +        if (controls && look.inkCtl) InkControls(look, playing, w, Modifier.align(Alignment.BottomCenter))
 +    }
 +}
@@ -1393,21 +1798,24 @@ index 0000000..8b36d38
 +}
 +
 +/** A tap with two (or more) fingers down at once: it is taken before the single-finger tap sees it, so it never plays or pauses. */
-+private fun Modifier.twoFingerTap(onTap: () -> Unit): Modifier = pointerInput(Unit) {
++private fun Modifier.twoFingerTap(onTap: (Int) -> Unit): Modifier = pointerInput(Unit) {
 +    awaitEachGesture {
 +        var ev = awaitPointerEvent(PointerEventPass.Initial)
 +        val t0 = ev.changes.first().uptimeMillis
 +        var multi = false
++        var most = 1
 +        var moved = 0f
 +        var last = t0
 +        while (true) {
-+            if (ev.changes.count { it.pressed } >= 2) multi = true
++            val down = ev.changes.count { it.pressed }
++            if (down > most) most = down
++            if (down >= 2) multi = true
 +            if (multi) ev.changes.forEach { moved += it.positionChange().getDistance(); it.consume() }
 +            last = ev.changes.first().uptimeMillis
 +            if (ev.changes.none { it.pressed }) break
 +            ev = awaitPointerEvent(PointerEventPass.Initial)
 +        }
-+        if (multi && moved < 60f && last - t0 < 600L) onTap()
++        if (multi && moved < 60f && last - t0 < 600L) onTap(most)
 +    }
 +}
 +
@@ -1556,7 +1964,7 @@ index 0000000..8b36d38
 +    val tick = tickState.value
 +    val jr = Random(seed + tick * 7L)
 +    Text(
-+        "@THECHITTIVERSE",
++        "@THECHITTILYRICS",
 +        fontFamily = family,
 +        fontSize = with(LocalDensity.current) { size.coerceAtLeast(12.dp).toSp() },
 +        fontWeight = if (tick % 2 == 0) FontWeight.Bold else FontWeight.Normal,
@@ -1703,10 +2111,10 @@ index 87b6225..6e8fc95 100644
  }
  
 diff --git a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
-index 932a5bc..a4461cc 100644
+index 932a5bc..34fcbfc 100644
 --- a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
-@@ -396,6 +396,18 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -396,6 +396,35 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
      // The player is always dark, so it owns light system-bar icons, and the navigation bar's scrim (three-button
      // navigation) is a dark one: in light mode a light grey strip sat under the player.
      // Player → Show on the player → "Band behind the navigation buttons" (#250, 1.7.9.1): off, the player shows through.
@@ -1716,20 +2124,43 @@ index 932a5bc..a4461cc 100644
 +    DisposableEffect(hidePill) {
 +        val window = (view.context as? Activity)?.window
 +        val ctl = window?.let { WindowCompat.getInsetsController(it, view) }
-+        if (hidePill) {
++        val hideNow = Runnable {
 +            ctl?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 +            ctl?.hide(WindowInsetsCompat.Type.navigationBars())
 +        }
-+        onDispose { if (hidePill) ctl?.show(WindowInsetsCompat.Type.navigationBars()) }
++        // The status-bar code shows every bar again as the player opens and when the app resumes; the pill is hidden again
++        // as the window gets its focus back and a moment after the player opens, and that code now leaves it hidden.
++        val focus = android.view.ViewTreeObserver.OnWindowFocusChangeListener { has -> if (has) hideNow.run() }
++        if (hidePill) {
++            com.prism.music.ui.components.SystemBars.navPillHidden = true
++            hideNow.run()
++            view.postDelayed(hideNow, 300)
++            view.postDelayed(hideNow, 900)
++            view.viewTreeObserver.addOnWindowFocusChangeListener(focus)
++        }
++        onDispose {
++            if (hidePill) {
++                view.removeCallbacks(hideNow)
++                view.viewTreeObserver.removeOnWindowFocusChangeListener(focus)
++                com.prism.music.ui.components.SystemBars.navPillHidden = false
++                ctl?.show(WindowInsetsCompat.Type.navigationBars())
++            }
++        }
 +    }
      val navBand = settings.player.navBand
      DisposableEffect(navBand) {
          val window = (view.context as? Activity)?.window
-@@ -919,9 +931,10 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -918,10 +947,15 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+         // ------------------------------------------------ Backdrop
          when (settings.player.background) {
              com.prism.music.data.prefs.PlayerBackground.MESH -> {
-                 if (fullBlur < 1f) ArtworkMeshBackdrop(
+-                if (fullBlur < 1f) ArtworkMeshBackdrop(
 -                    mesh, Modifier.graphicsLayer { alpha = 1f - fullBlur }, seam = if (heroMode) heroHeight else 0.dp,
++                if (fullBlur < 1f && settings.player.bgStyle != com.prism.music.data.prefs.BgStyle.MESH) FlowBackdrop(
++                    mesh, settings.player.bgStyle, Modifier.graphicsLayer { alpha = (1f - fullBlur) * settings.player.bgOpacity },
++                    speed = settings.player.bgFlowSpeed, held = covered, lowGpu = settings.player.bgLowGpu, blobs = settings.player.bgBlobs,
++                    blobSize = settings.player.bgBlobSize, random = settings.player.bgRandom, saturation = settings.player.bgSaturation, darken = settings.player.bgDarken,
++                ) else if (fullBlur < 1f) ArtworkMeshBackdrop(
 +                    mesh, Modifier.graphicsLayer { alpha = (1f - fullBlur) * settings.player.bgOpacity }, seam = if (heroMode) heroHeight else 0.dp,
                      // Held still under a sheet, like everything else that moves here: where it is, not back at rest (#547).
                      speed = settings.meshSpeed, held = covered, intensity = settings.meshIntensity, blur = settings.player.blur,
@@ -1737,7 +2168,7 @@ index 932a5bc..a4461cc 100644
                  )
                  if (fullBlur > 0f) FullArtworkBlurBackdrop(blurImage, Modifier.graphicsLayer { alpha = fullBlur })
              }
-@@ -1146,6 +1159,13 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1146,6 +1180,13 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
          // next and previous are a swipe away there too. The lyrics' own list is below it and keeps its scrolling.
          val titleSwipe = sideSwipe(panelOpen = !(lyricsOpen && !queueOpen && !statsOpen))
  
@@ -2194,10 +2625,10 @@ index 767c605..f426827 100644
                              Spot(PlayerPart.SHUFFLE_REPEAT) { Icon(PrismIcons.Repeat, null, Modifier.size(16.dp), tint = Ink) }
                          }
 diff --git a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
-index 004c82b..f4fe713 100644
+index 004c82b..f619160 100644
 --- a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 +++ b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
-@@ -172,11 +172,23 @@ internal fun PlayerLayoutRows() {
+@@ -172,11 +172,33 @@ internal fun PlayerLayoutRows() {
      ) { PlayerBackgroundSample(it, art) }
      // What the picked background can be tuned by takes the place of "Background movement".
      when (s.player.background) {
@@ -2208,6 +2639,15 @@ index 004c82b..f4fe713 100644
 -        ) { v -> meshMovement(v).let { (speed, colors) -> prefs.setMeshSpeed(speed); prefs.setMeshIntensity(colors) } }
 +        PlayerBackground.MESH -> {
 +            // My fork: the color mesh, tuned by you: how it moves, how fast, how strong, how see-through, how soft.
++            PickListRow("Background style", com.prism.music.data.prefs.BgStyle.entries, s.player.bgStyle, { it.label }, info = "Colour mesh is the original. The others draw every colour of the cover flowing (so on a black and white cover both the black and the white move), along paths that don't repeat. Liquid flow needs Android 13 or newer; older phones get flowing blobs instead.") { prefs.setBgStyle(it) }
++            if (s.player.bgStyle != com.prism.music.data.prefs.BgStyle.MESH) {
++                SliderRow("Flow speed", s.player.bgFlowSpeed, 0.1f..1f, ::percent) { prefs.setBgFlowSpeed(it) }
++                SliderRow("Number of colour shapes", s.player.bgBlobs.toFloat(), 3f..10f, { "${it.roundToInt()}" }, info = "How many moving shapes (or wave layers) are drawn. Not used by Liquid flow.") { prefs.setBgBlobs(it.roundToInt()) }
++                SliderRow("Size of the shapes", s.player.bgBlobSize, 0.5f..1.8f, ::percent) { prefs.setBgBlobSize(it) }
++                SliderRow("Colour strength", s.player.bgSaturation, 0.4f..2f, ::percent, info = "Below 100% the colours fade towards grey, above it they are pushed stronger.") { prefs.setBgSaturation(it) }
++                SliderRow("Darkening towards the bottom", s.player.bgDarken, 0f..0.8f, ::percent, info = "A veil that keeps the white type readable on a bright cover.") { prefs.setBgDarken(it) }
++                SwitchRow("Different every time", s.player.bgRandom, info = "On: each song and each time the player is opened starts somewhere new. Off: a song always starts in the same place.") { prefs.setBgRandom(it) }
++            } else {
 +            PickListRow("Motion style", com.prism.music.data.prefs.MeshMotion.entries, s.player.bgMotion, { it.label }, info = "How the cover's colors move: drift, sway, breathe, slow tilt, figure 8, a full swirl, a long sweep or a mix (Aurora). Swirl and Sweep are the easiest to notice.") { prefs.setBgMotion(it) }
 +            SliderRow(
 +                "Motion speed", s.meshSpeed, 0f..1f, ::movementWords,
@@ -2216,8 +2656,9 @@ index 004c82b..f4fe713 100644
 +            ) { prefs.setMeshSpeed(it) }
 +            SliderRow("Motion amount", s.player.bgMotionAmount, 0.5f..3f, ::percent, info = "How far and how wide it moves. Raise it to see the movement more clearly.") { prefs.setBgMotionAmount(it) }
 +            SliderRow("Color strength", s.meshIntensity, 0.5f..2f, ::percent, changed = ch("mesh_intensity")) { prefs.setMeshIntensity(it) }
-+            SliderRow("Color opacity", s.player.bgOpacity, 0.1f..1f, ::percent) { prefs.setBgOpacity(it) }
 +            SliderRow("Background blur", s.player.blur, 0.3f..2f, ::percent, changed = ch("player_blur")) { prefs.setPlayerBlur(it) }
++            }
++            SliderRow("Color opacity", s.player.bgOpacity, 0.1f..1f, ::percent) { prefs.setBgOpacity(it) }
 +            SwitchRow(
 +                "Recording-friendly mode", s.player.bgLowGpu,
 +                info = "Moves the background 30 times a second instead of every frame, so it asks less of the GPU. Turn it on and off to compare your recordings.",
@@ -2226,7 +2667,7 @@ index 004c82b..f4fe713 100644
          PlayerBackground.GRADIENT -> SliderRow(
              tr(R.string.gradient_depth), s.view.gradientDepth, 0f..1f, ::percent, info = tr(R.string.gradient_depth_info), changed = ch("player_gradient_depth"),
          ) { prefs.setGradientDepth(it) }
-@@ -292,6 +304,110 @@ internal fun PlayerCoverRows() {
+@@ -292,6 +314,115 @@ internal fun PlayerCoverRows() {
      SliderRow(
          tr(R.string.cover_corners), s.player.artCorners.toFloat(), 0f..32f, { artCornerWords(it.roundToInt()) }, steps = 7, changed = ch("player_art_corners"),
      ) { prefs.setPlayerArtCorners(it.roundToInt()) }
@@ -2246,7 +2687,7 @@ index 004c82b..f4fe713 100644
 +    SliderRow("Ink player: lyrics redraws per second", s.player.inkLyricsFps.toFloat(), 1f..30f, { "${it.roundToInt()} /s" }) { prefs.setInkLyricsFps(it.roundToInt()) }
 +    SliderRow("Ink player: cover and record redraws per second", s.player.inkCoverFps.toFloat(), 1f..30f, { "${it.roundToInt()} /s" }) { prefs.setInkCoverFps(it.roundToInt()) }
 +    SliderRow("Ink player: tag redraws per second", s.player.inkTagFps.toFloat(), 1f..30f, { "${it.roundToInt()} /s" }) { prefs.setInkTagFps(it.roundToInt()) }
-+    SwitchRow("Ink player: show @THECHITTIVERSE tag", s.player.inkTag) { prefs.setInkTag(it) }
++    SwitchRow("Ink player: show @THECHITTILYRICS tag", s.player.inkTag) { prefs.setInkTag(it) }
 +    InkSettingsHeader("Ink player: cover")
 +    SwitchRow("Ink cover: show the cover", s.player.inkCoverShow) { prefs.setInkCoverShow(it) }
 +    PickListRow("Ink cover: style", com.prism.music.data.prefs.InkCoverStyle.entries, s.player.inkCoverStyle, { it.label }) { prefs.setInkCoverStyle(it) }
@@ -2327,6 +2768,11 @@ index 004c82b..f4fe713 100644
 +    SliderRow("Ink controls: gap between the line and the buttons", s.player.inkCtlGap.toFloat(), 4f..100f, { "${it.roundToInt()} dp" }) { prefs.setInkCtlGap(it.roundToInt()) }
 +    SliderRow("Ink controls: gap between the buttons", s.player.inkCtlButtonGap.toFloat(), 8f..100f, { "${it.roundToInt()} dp" }) { prefs.setInkCtlButtonGap(it.roundToInt()) }
 +    SwitchRow("Ink controls: filled black buttons", s.player.inkCtlFilled, info = "Off draws white buttons with a black outline.") { prefs.setInkCtlFilled(it) }
++    InkSettingsHeader("Ink player: best part")
++    SwitchRow("Best part: show it on a three-finger tap", s.player.inkBest, info = "Tap with three fingers at once to show a Best part button under the cover; tap it to jump to the song's best part, or tap with three fingers again to hide it.") { prefs.setInkBest(it) }
++    SliderRow("Best part: left / right", s.player.inkBestX.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setInkBestX(it.roundToInt()) }
++    SliderRow("Best part: up / down", s.player.inkBestY.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setInkBestY(it.roundToInt()) }
++    SliderRow("Best part: size", s.player.inkBestSize, 0.6f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkBestSize(it) }
 +    SliderRow("Gap between cover and title (tablet)", s.player.wideCreditsGap.toFloat(), 0f..60f, { "${it.roundToInt()} dp" }) { prefs.setWideCreditsGap(it.roundToInt()) }
 +    // My fork: the tablet player's lyrics area.
 +    SliderRow("Lyrics gap to the screen edge (tablet)", s.player.lyricsRightGap.toFloat(), 0f..300f, { "${it.roundToInt()} dp" }) { prefs.setLyricsRightGap(it.roundToInt()) }
@@ -2337,7 +2783,7 @@ index 004c82b..f4fe713 100644
      // The player cover's shape has its one home here (plan §2.6).
      PickCardsRow(
          tr(R.string.settings_player_cover_shape), CoverShape.entries, s.shapes.player, { it.label }, changed = ch("cover_shape_player"), columns = 3,
-@@ -856,3 +972,12 @@ val playerIndex: List<SettingEntry> by lazy {
+@@ -856,3 +987,12 @@ val playerIndex: List<SettingEntry> by lazy {
          )
      }
  }
