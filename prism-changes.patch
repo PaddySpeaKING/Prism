@@ -1964,7 +1964,7 @@ index 0000000..aa9a65b
 +    val tick = tickState.value
 +    val jr = Random(seed + tick * 7L)
 +    Text(
-+        "@THECHITTILYRICS",
++        "@THECHITTIVERSE",
 +        fontFamily = family,
 +        fontSize = with(LocalDensity.current) { size.coerceAtLeast(12.dp).toSp() },
 +        fontWeight = if (tick % 2 == 0) FontWeight.Bold else FontWeight.Normal,
@@ -2687,7 +2687,7 @@ index 004c82b..f619160 100644
 +    SliderRow("Ink player: lyrics redraws per second", s.player.inkLyricsFps.toFloat(), 1f..30f, { "${it.roundToInt()} /s" }) { prefs.setInkLyricsFps(it.roundToInt()) }
 +    SliderRow("Ink player: cover and record redraws per second", s.player.inkCoverFps.toFloat(), 1f..30f, { "${it.roundToInt()} /s" }) { prefs.setInkCoverFps(it.roundToInt()) }
 +    SliderRow("Ink player: tag redraws per second", s.player.inkTagFps.toFloat(), 1f..30f, { "${it.roundToInt()} /s" }) { prefs.setInkTagFps(it.roundToInt()) }
-+    SwitchRow("Ink player: show @THECHITTILYRICS tag", s.player.inkTag) { prefs.setInkTag(it) }
++    SwitchRow("Ink player: show @THECHITTIVERSE tag", s.player.inkTag) { prefs.setInkTag(it) }
 +    InkSettingsHeader("Ink player: cover")
 +    SwitchRow("Ink cover: show the cover", s.player.inkCoverShow) { prefs.setInkCoverShow(it) }
 +    PickListRow("Ink cover: style", com.prism.music.data.prefs.InkCoverStyle.entries, s.player.inkCoverStyle, { it.label }) { prefs.setInkCoverStyle(it) }
