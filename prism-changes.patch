@@ -1,5 +1,18 @@
+diff --git a/app/src/main/java/com/prism/music/MainActivity.kt b/app/src/main/java/com/prism/music/MainActivity.kt
+index 05f014f..d55ab89 100644
+--- a/app/src/main/java/com/prism/music/MainActivity.kt
++++ b/app/src/main/java/com/prism/music/MainActivity.kt
+@@ -964,7 +964,7 @@ private fun PrismRoot(deepLink: MutableStateFlow<Uri?>) {
+                     val leaving = transition.targetState != androidx.compose.animation.EnterExitState.Visible
+                     androidx.compose.runtime.SideEffect { playerCover.settled = settled; playerCover.leaving = leaving }
+                     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { playerCover.settled = false; playerCover.leaving = false } }
+-                    Box(Modifier.customizable(com.prism.music.ui.components.CustomizeTarget.PLAYER)) { NowPlayingScreen { playerOpen = false } }
++                    Box(Modifier.customizable(com.prism.music.ui.components.CustomizeTarget.PLAYER)) { com.prism.music.ui.player.PhoneFramed { NowPlayingScreen { playerOpen = false } } }
+                 }
+                 com.prism.music.ui.player.CoverFlightLayer(song?.let { com.prism.music.data.PlaylistCovers.artOf(it) })
+ 
 diff --git a/app/src/main/java/com/prism/music/data/prefs/Settings.kt b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
-index bb89434..9f0a65e 100644
+index bb89434..9c54aad 100644
 --- a/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 +++ b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 @@ -222,7 +222,7 @@ val LyricsStyle.motion: LyricsMotion get() = when (this) {
@@ -11,7 +24,7 @@ index bb89434..9f0a65e 100644
  }
  
  /** Whether a Style moves lines timed only as a whole word by word (Karaoke, Bold card and Typewriter did). */
-@@ -684,8 +684,188 @@ data class PlayerPrefs(
+@@ -684,8 +684,227 @@ data class PlayerPrefs(
      val navBand: Boolean = true,
      /** #591 (1.8.8.5): the Vinyl layout's tonearm as it was, or with its head bent in toward the spindle as on a real turntable. */
      val tonearm: TonearmStyle = TonearmStyle.CLASSIC,
@@ -132,6 +145,33 @@ index bb89434..9f0a65e 100644
 +    val inkBestX: Int = 0,
 +    val inkBestY: Int = 0,
 +    val inkBestSize: Float = 1f,
++    val inkPace: Int = 75,
++    val inkNudge: Int = 0,
++    val timelinePlayer: Boolean = false,
++    val tlTheme: TlTheme = TlTheme.RED,
++    val tlSpeed: Float = 0.56f,
++    val tlBlockH: Float = 0.14f,
++    val tlMinW: Float = 0.07f,
++    val tlGap: Int = 4,
++    val tlShape: TlShape = TlShape.PILL,
++    val tlOutline: Float = 2f,
++    val tlFill: TlFill = TlFill.SWEEP,
++    val tlPlayX: Float = 0.3f,
++    val tlPlayhead: Boolean = true,
++    val tlLaneY: Int = 0,
++    val tlTextSize: Float = 1f,
++    val tlShowLine: Boolean = true,
++    val tlLineSize: Float = 1f,
++    val tlShowMeta: Boolean = true,
++    val tlCoverSize: Float = 1f,
++    val tlFadeEdges: Boolean = true,
++    val tlNudge: Int = 0,
++    val tlPace: Int = 75,
++    val phoneFrame: Boolean = false,
++    val phoneFrameSide: PhoneSide = PhoneSide.BLACK,
++    val phoneFrameCorner: Int = 28,
++    val phoneFrameOutline: Boolean = false,
++    val phoneFrameSize: Float = 1f,
  )
  
 +/** My fork: the handwriting fonts of the ink player (all free, open-licence fonts). */
@@ -184,6 +224,18 @@ index bb89434..9f0a65e 100644
 +/** My fork: which side a big word of the ink player's lyrics stands on. */
 +enum class InkBigSide(val label: String) { RANDOM("Anywhere"), LEFT("Left"), CENTER("Middle"), RIGHT("Right") }
 +
++/** My fork: the Timeline player's colours. */
++enum class TlTheme(val label: String) { RED("Red"), WHITE("White"), BLACK("Black") }
++
++/** My fork: the shape of a word's block in the Timeline player. */
++enum class TlShape(val label: String) { PILL("Pill"), ROUNDED("Rounded corners"), SQUARE("Square") }
++
++/** My fork: how a word's block fills as the word is sung. */
++enum class TlFill(val label: String) { SWEEP("Fills along the word as it is sung"), WHOLE("Fills all at once when the word starts"), NONE("Does not fill") }
++
++/** My fork: what fills the empty sides when the player is shown phone-shaped on a wide screen. */
++enum class PhoneSide(val label: String) { BLACK("Black"), WHITE("White"), RED("Red"), GREY("Dark grey"), COVER("The blurred cover") }
++
 +/** My fork: the ways the player's color mesh can move. */
 +enum class MeshMotion(val label: String) {
 +    DRIFT("Drift"), SWAY("Sway"), BREATHE("Breathe"), TILT("Slow tilt"), FIGURE8("Figure 8"), SWIRL("Swirl"), SWEEP("Sweep"), AURORA("Aurora"),
@@ -200,7 +252,7 @@ index bb89434..9f0a65e 100644
  /** #591: the Vinyl layout's tonearm. */
  enum class TonearmStyle(val label: String) { CLASSIC(tr(R.string.tonearm_classic)), TURNTABLE(tr(R.string.tonearm_turntable)) }
  /**
-@@ -964,7 +1144,7 @@ enum class PlayerPart(val label: String) {
+@@ -964,7 +1183,7 @@ enum class PlayerPart(val label: String) {
      HANDLE(tr(R.string.handle_at_the_top)), FROM_ALBUM(tr(R.string.from_the_album)), COVER(tr(R.string.cover)),
      TITLE(tr(R.string.title)), ARTIST(tr(R.string.artist)), LIKE(tr(R.string.widget_like)), MENU(tr(R.string.song_menu)),
      LYRIC_LINE(tr(R.string.current_lyric)), PROGRESS(tr(R.string.progress_bar)), TIMES(tr(R.string.times)),
@@ -209,7 +261,7 @@ index bb89434..9f0a65e 100644
      /** Shown only while Crossfade is on (Settings → Sound): the mark where the next song comes in, and the covers blending. */
      CROSSFADE_MARK(tr(R.string.crossfade_mark)), BLEND_COVERS(tr(R.string.cover_and_title_blend_too)),
      SHUFFLE_REPEAT(tr(R.string.shuffle_repeat)), VOLUME(tr(R.string.volume)), BUTTONS(tr(R.string.buttons)),
-@@ -972,7 +1152,7 @@ enum class PlayerPart(val label: String) {
+@@ -972,7 +1191,7 @@ enum class PlayerPart(val label: String) {
  
      companion object {
          /** The parts with no switch of their own before 1.8.0: hidden ones are kept by name in [PlayerParts.hidden]. */
@@ -218,7 +270,7 @@ index bb89434..9f0a65e 100644
          /** Only on the player (and in the editor) while Crossfade is on. */
          val CROSSFADE = setOf(CROSSFADE_MARK, BLEND_COVERS)
      }
-@@ -2339,6 +2519,118 @@ class SettingsRepository(
+@@ -2339,6 +2558,145 @@ class SettingsRepository(
          val playerBackground = stringPreferencesKey("player_background")
          val playerBackdropShow = floatPreferencesKey("player_backdrop_show")
          val playerArtCorners = intPreferencesKey("player_art_corners")
@@ -334,10 +386,37 @@ index bb89434..9f0a65e 100644
 +        val inkBestX = intPreferencesKey("ink_best_x")
 +        val inkBestY = intPreferencesKey("ink_best_y")
 +        val inkBestSize = floatPreferencesKey("ink_best_size")
++        val inkPace = intPreferencesKey("ink_pace")
++        val inkNudge = intPreferencesKey("ink_nudge")
++        val timelinePlayer = booleanPreferencesKey("timeline_player")
++        val tlTheme = stringPreferencesKey("tl_theme")
++        val tlSpeed = floatPreferencesKey("tl_speed")
++        val tlBlockH = floatPreferencesKey("tl_block_h")
++        val tlMinW = floatPreferencesKey("tl_min_w")
++        val tlGap = intPreferencesKey("tl_gap")
++        val tlShape = stringPreferencesKey("tl_shape")
++        val tlOutline = floatPreferencesKey("tl_outline")
++        val tlFill = stringPreferencesKey("tl_fill")
++        val tlPlayX = floatPreferencesKey("tl_play_x")
++        val tlPlayhead = booleanPreferencesKey("tl_playhead")
++        val tlLaneY = intPreferencesKey("tl_lane_y")
++        val tlTextSize = floatPreferencesKey("tl_text_size")
++        val tlShowLine = booleanPreferencesKey("tl_show_line")
++        val tlLineSize = floatPreferencesKey("tl_line_size")
++        val tlShowMeta = booleanPreferencesKey("tl_show_meta")
++        val tlCoverSize = floatPreferencesKey("tl_cover_size")
++        val tlFadeEdges = booleanPreferencesKey("tl_fade_edges")
++        val tlNudge = intPreferencesKey("tl_nudge")
++        val tlPace = intPreferencesKey("tl_pace")
++        val phoneFrame = booleanPreferencesKey("phone_frame")
++        val phoneFrameSide = stringPreferencesKey("phone_frame_side")
++        val phoneFrameCorner = intPreferencesKey("phone_frame_corner")
++        val phoneFrameOutline = booleanPreferencesKey("phone_frame_outline")
++        val phoneFrameSize = floatPreferencesKey("phone_frame_size")
          val transportStyle = stringPreferencesKey("transport_style")
          val coverSize = stringPreferencesKey("cover_size")
          val scrubberStyle = stringPreferencesKey("scrubber_style")
-@@ -3186,6 +3478,118 @@ class SettingsRepository(
+@@ -3186,6 +3544,145 @@ class SettingsRepository(
                  handle = p[K.playerHandle] ?: d.player.handle,
                  navBand = p[K.playerNavBand] ?: d.player.navBand,
                  tonearm = p.enum(K.vinylTonearmStyle, d.player.tonearm),
@@ -453,10 +532,37 @@ index bb89434..9f0a65e 100644
 +                inkBestX = (p[K.inkBestX] ?: d.player.inkBestX).coerceIn(-400,400),
 +                inkBestY = (p[K.inkBestY] ?: d.player.inkBestY).coerceIn(-400,400),
 +                inkBestSize = (p[K.inkBestSize] ?: d.player.inkBestSize).coerceIn(0.6f,2f),
++                inkPace = (p[K.inkPace] ?: d.player.inkPace).coerceIn(40,160),
++                inkNudge = (p[K.inkNudge] ?: d.player.inkNudge).coerceIn(-1500,1500),
++                timelinePlayer = p[K.timelinePlayer] ?: d.player.timelinePlayer,
++                tlTheme = p.enum(K.tlTheme, d.player.tlTheme),
++                tlSpeed = (p[K.tlSpeed] ?: d.player.tlSpeed).coerceIn(0.25f,1.4f),
++                tlBlockH = (p[K.tlBlockH] ?: d.player.tlBlockH).coerceIn(0.07f,0.3f),
++                tlMinW = (p[K.tlMinW] ?: d.player.tlMinW).coerceIn(0.03f,0.25f),
++                tlGap = (p[K.tlGap] ?: d.player.tlGap).coerceIn(0,16),
++                tlShape = p.enum(K.tlShape, d.player.tlShape),
++                tlOutline = (p[K.tlOutline] ?: d.player.tlOutline).coerceIn(0.5f,6f),
++                tlFill = p.enum(K.tlFill, d.player.tlFill),
++                tlPlayX = (p[K.tlPlayX] ?: d.player.tlPlayX).coerceIn(0.1f,0.9f),
++                tlPlayhead = p[K.tlPlayhead] ?: d.player.tlPlayhead,
++                tlLaneY = (p[K.tlLaneY] ?: d.player.tlLaneY).coerceIn(-400,400),
++                tlTextSize = (p[K.tlTextSize] ?: d.player.tlTextSize).coerceIn(0.6f,2f),
++                tlShowLine = p[K.tlShowLine] ?: d.player.tlShowLine,
++                tlLineSize = (p[K.tlLineSize] ?: d.player.tlLineSize).coerceIn(0.6f,2f),
++                tlShowMeta = p[K.tlShowMeta] ?: d.player.tlShowMeta,
++                tlCoverSize = (p[K.tlCoverSize] ?: d.player.tlCoverSize).coerceIn(0.6f,3f),
++                tlFadeEdges = p[K.tlFadeEdges] ?: d.player.tlFadeEdges,
++                tlNudge = (p[K.tlNudge] ?: d.player.tlNudge).coerceIn(-1500,1500),
++                tlPace = (p[K.tlPace] ?: d.player.tlPace).coerceIn(40,160),
++                phoneFrame = p[K.phoneFrame] ?: d.player.phoneFrame,
++                phoneFrameSide = p.enum(K.phoneFrameSide, d.player.phoneFrameSide),
++                phoneFrameCorner = (p[K.phoneFrameCorner] ?: d.player.phoneFrameCorner).coerceIn(0,60),
++                phoneFrameOutline = p[K.phoneFrameOutline] ?: d.player.phoneFrameOutline,
++                phoneFrameSize = (p[K.phoneFrameSize] ?: d.player.phoneFrameSize).coerceIn(0.6f,1f),
              ),
              tv = TvPrefs(
                  ambientMinutes = (p[K.tvAmbientMinutes] ?: d.tv.ambientMinutes).coerceIn(0, 60),
-@@ -3802,6 +4206,118 @@ class SettingsRepository(
+@@ -3802,6 +4299,145 @@ class SettingsRepository(
      fun setPlayerBackground(v: PlayerBackground) = edit { it[K.playerBackground] = v.name }
      fun setPlayerBackdropShow(v: Float) = edit { it[K.playerBackdropShow] = v }
      fun setPlayerArtCorners(v: Int) = edit { it[K.playerArtCorners] = v }
@@ -466,7 +572,7 @@ index bb89434..9f0a65e 100644
 +    fun setWideCreditsGap(v: Int) = edit { it[K.wideCreditsGap] = v }
 +    fun setCopyDescButton(v: Boolean) = edit { it[K.copyDescButton] = v }
 +    fun setCountdown(v: Boolean) = edit { it[K.countdown] = v }
-+    fun setInkPlayer(v: Boolean) = edit { it[K.inkPlayer] = v }
++    fun setInkPlayer(v: Boolean) = edit { it[K.inkPlayer] = v; if (v) it[K.timelinePlayer] = false }
 +    fun setInkLyricsFps(v: Int) = edit { it[K.inkLyricsFps] = v }
 +    fun setInkCoverFps(v: Int) = edit { it[K.inkCoverFps] = v }
 +    fun setInkTagFps(v: Int) = edit { it[K.inkTagFps] = v }
@@ -572,6 +678,33 @@ index bb89434..9f0a65e 100644
 +    fun setInkBestX(v: Int) = edit { it[K.inkBestX] = v }
 +    fun setInkBestY(v: Int) = edit { it[K.inkBestY] = v }
 +    fun setInkBestSize(v: Float) = edit { it[K.inkBestSize] = v }
++    fun setInkPace(v: Int) = edit { it[K.inkPace] = v }
++    fun setInkNudge(v: Int) = edit { it[K.inkNudge] = v }
++    fun setTimelinePlayer(v: Boolean) = edit { it[K.timelinePlayer] = v; if (v) it[K.inkPlayer] = false }
++    fun setTlTheme(v: TlTheme) = edit { it[K.tlTheme] = v.name }
++    fun setTlSpeed(v: Float) = edit { it[K.tlSpeed] = v }
++    fun setTlBlockH(v: Float) = edit { it[K.tlBlockH] = v }
++    fun setTlMinW(v: Float) = edit { it[K.tlMinW] = v }
++    fun setTlGap(v: Int) = edit { it[K.tlGap] = v }
++    fun setTlShape(v: TlShape) = edit { it[K.tlShape] = v.name }
++    fun setTlOutline(v: Float) = edit { it[K.tlOutline] = v }
++    fun setTlFill(v: TlFill) = edit { it[K.tlFill] = v.name }
++    fun setTlPlayX(v: Float) = edit { it[K.tlPlayX] = v }
++    fun setTlPlayhead(v: Boolean) = edit { it[K.tlPlayhead] = v }
++    fun setTlLaneY(v: Int) = edit { it[K.tlLaneY] = v }
++    fun setTlTextSize(v: Float) = edit { it[K.tlTextSize] = v }
++    fun setTlShowLine(v: Boolean) = edit { it[K.tlShowLine] = v }
++    fun setTlLineSize(v: Float) = edit { it[K.tlLineSize] = v }
++    fun setTlShowMeta(v: Boolean) = edit { it[K.tlShowMeta] = v }
++    fun setTlCoverSize(v: Float) = edit { it[K.tlCoverSize] = v }
++    fun setTlFadeEdges(v: Boolean) = edit { it[K.tlFadeEdges] = v }
++    fun setTlNudge(v: Int) = edit { it[K.tlNudge] = v }
++    fun setTlPace(v: Int) = edit { it[K.tlPace] = v }
++    fun setPhoneFrame(v: Boolean) = edit { it[K.phoneFrame] = v }
++    fun setPhoneFrameSide(v: PhoneSide) = edit { it[K.phoneFrameSide] = v.name }
++    fun setPhoneFrameCorner(v: Int) = edit { it[K.phoneFrameCorner] = v }
++    fun setPhoneFrameOutline(v: Boolean) = edit { it[K.phoneFrameOutline] = v }
++    fun setPhoneFrameSize(v: Float) = edit { it[K.phoneFrameSize] = v }
      fun setTransportStyle(v: TransportStyle) = edit { it[K.transportStyle] = v.name }
      fun setCoverSize(v: CoverSize) = edit { it[K.coverSize] = v.name }
      fun setScrubberStyle(v: ScrubberStyle) = edit { it[K.scrubberStyle] = v.name }
@@ -642,7 +775,7 @@ index 4003e67..d7eb89b 100644
              ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
              ctl.hide(WindowInsetsCompat.Type.statusBars())
 diff --git a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
-index 8f8f308..76a5251 100644
+index 8f8f308..4af5239 100644
 --- a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
 @@ -21,7 +21,9 @@ import androidx.compose.runtime.setValue
@@ -655,6 +788,15 @@ index 8f8f308..76a5251 100644
  import androidx.compose.ui.layout.onSizeChanged
  import androidx.compose.ui.graphics.Brush
  import androidx.compose.ui.graphics.Color
+@@ -119,7 +121,7 @@ fun backdropShowFromSlider(at: Float): Float = BACKDROP_SHOW_MIN + at.coerceIn(0
+ 
+ /** The cover reduced to a tiny, smoothly interpolated color field. */
+ @Immutable
+-class ArtworkMesh internal constructor(internal val image: ImageBitmap)
++class ArtworkMesh internal constructor(internal val image: ImageBitmap, internal val colors: List<CoverColor> = emptyList())
+ 
+ private const val GRID = 6
+ private const val TEX = 32
 @@ -240,6 +242,11 @@ fun ArtworkMeshBackdrop(
       * instead snaps it back to rest, and its loop starts again from the top: two jumps.
       */
@@ -916,7 +1058,16 @@ index 8f8f308..76a5251 100644
      }
  
      fun hold() { lastNanos = -1L }
-@@ -666,3 +860,218 @@ fun FullArtworkBlurBackdrop(image: ImageBitmap?, modifier: Modifier = Modifier,
+@@ -618,7 +812,7 @@ private fun meshOf(src: Bitmap, seed: Int): ArtworkMesh? {
+             tex[ty * TEX + tx] = lerp(lerp(arranged[y0 * cols + x0], arranged[y0 * cols + x1], wx), lerp(arranged[y1 * cols + x0], arranged[y1 * cols + x1], wx), wy)
+         }
+     }
+-    return ArtworkMesh(Bitmap.createBitmap(tex, TEX, TEX, Bitmap.Config.ARGB_8888).asImageBitmap())
++    return ArtworkMesh(Bitmap.createBitmap(tex, TEX, TEX, Bitmap.Config.ARGB_8888).asImageBitmap(), coverColors(src))
+ }
+ 
+ /**
+@@ -666,3 +860,281 @@ fun FullArtworkBlurBackdrop(image: ImageBitmap?, modifier: Modifier = Modifier,
      }
  }
  
@@ -947,6 +1098,24 @@ index 8f8f308..76a5251 100644
 +
 +/** Up to [count] colours of the cover that differ most from each other (a two-colour cover gives those two first), their strength set by [sat]. */
 +internal fun paletteOf(mesh: ArtworkMesh, count: Int, sat: Float): List<Color> {
++    if (mesh.colors.isNotEmpty()) {
++        // Shapes are given out by how much of the cover each colour covers (a colour under a few percent gets none), taking turns
++        // so neighbouring shapes differ; the first is always the cover's main colour.
++        val cs = mesh.colors.filter { it.share >= 0.5f / count }.ifEmpty { mesh.colors.take(1) }
++        val tot = cs.sumOf { it.share.toDouble() }.toFloat()
++        val want = IntArray(cs.size) { kotlin.math.floor(cs[it].share / tot * count).toInt() }
++        var given = want.sum()
++        val order = cs.indices.sortedByDescending { cs[it].share / tot * count - want[it] }
++        var j = 0
++        while (given < count) { want[order[j % order.size]]++; given++; j++ }
++        fun tone(c: CoverColor): Color {
++            val lum = 0.299f * c.r + 0.587f * c.g + 0.114f * c.b
++            return Color((lum + (c.r - lum) * sat).coerceIn(0f, 1f), (lum + (c.g - lum) * sat).coerceIn(0f, 1f), (lum + (c.b - lum) * sat).coerceIn(0f, 1f))
++        }
++        val out = ArrayList<Color>()
++        while (out.size < count) for (i in cs.indices) if (want[i] > 0 && out.size < count) { out.add(tone(cs[i])); want[i]-- }
++        return out
++    }
 +    val img = mesh.image
 +    val w = img.width; val h = img.height
 +    if (w <= 0 || h <= 0) return listOf(Color.Black)
@@ -1027,7 +1196,7 @@ index 8f8f308..76a5251 100644
 +    liquid: LiquidShader?,
 +) {
 +    val w = size.width; val h = size.height; val m = maxOf(w, h)
-+    val mean = Color(pal.map { it.red }.average().toFloat() * 0.55f, pal.map { it.green }.average().toFloat() * 0.55f, pal.map { it.blue }.average().toFloat() * 0.55f)
++    val mean = pal[0]
 +    if (style == com.prism.music.data.prefs.BgStyle.LIQUID && liquid != null && Build.VERSION.SDK_INT >= 33) {
 +        drawRect(liquid.brush(pal, t, seed, w, h), alpha = alpha)
 +    } else {
@@ -1122,8 +1291,9 @@ index 8f8f308..76a5251 100644
 +    }
 +    val count = blobs.coerceIn(3, 10)
 +    val session = remember(random) { if (random) Random.nextFloat() * 50f else 0f }
-+    val palShown = remember(shown, saturation, count) { shown?.let { paletteOf(it, maxOf(4, count), saturation) } }
-+    val palIncoming = remember(incoming, saturation, count) { incoming?.let { paletteOf(it, maxOf(4, count), saturation) } }
++    val want = if (style == com.prism.music.data.prefs.BgStyle.LIQUID) 4 else maxOf(4, count)
++    val palShown = remember(shown, saturation, want) { shown?.let { paletteOf(it, want, saturation) } }
++    val palIncoming = remember(incoming, saturation, want) { incoming?.let { paletteOf(it, want, saturation) } }
 +    val seedShown = remember(shown, session, random) { (if (random) (System.identityHashCode(shown) and 0xFFF) / 97f else 0f) + session }
 +    val seedIncoming = remember(incoming, session, random) { (if (random) (System.identityHashCode(incoming) and 0xFFF) / 97f else 0f) + session }
 +    // One shader for each of the two covers while one fades into the other (a shader's values are read when it is drawn).
@@ -1134,6 +1304,50 @@ index 8f8f308..76a5251 100644
 +        palShown?.let { drawFlow(style, it, t, seedShown, count, blobSize, 1f, darken, shaderA) }
 +        palIncoming?.let { drawFlow(style, it, t, seedIncoming, count, blobSize, fade.value, darken, shaderB) }
 +    }
++}
++
++
++/** One main colour of the cover as it really is (0..1 each), and the share of the picture it covers. */
++internal class CoverColor(val r: Float, val g: Float, val b: Float, val share: Float)
++
++/**
++ * The cover's main colours with how much of the picture each one covers, so a mostly white cover with some red gives mostly
++ * white and some red (the colour mesh brightens, dims and shuffles colours for a dark screen, which is why it can't be used for this).
++ */
++internal fun coverColors(src: Bitmap): List<CoverColor> {
++    val w = src.width; val h = src.height
++    if (w < 1 || h < 1) return emptyList()
++    val step = maxOf(1, maxOf(w, h) / 64)
++    val cnt = IntArray(64); val sr = FloatArray(64); val sg = FloatArray(64); val sb = FloatArray(64)
++    var total = 0
++    var y = 0
++    while (y < h) {
++        var x = 0
++        while (x < w) {
++            val p = src.getPixel(x, y)
++            if ((p ushr 24) > 8) {
++                val r = (p shr 16) and 0xFF; val g = (p shr 8) and 0xFF; val bl = p and 0xFF
++                val bin = ((r shr 6) shl 4) or ((g shr 6) shl 2) or (bl shr 6)
++                cnt[bin]++; sr[bin] += r; sg[bin] += g; sb[bin] += bl; total++
++            }
++            x += step
++        }
++        y += step
++    }
++    if (total == 0) return emptyList()
++    class Cl(var r: Float, var g: Float, var b: Float, var n: Int)
++    val clusters = ArrayList<Cl>()
++    for (bin in (0 until 64).filter { cnt[it] > 0 }.sortedByDescending { cnt[it] }) {
++        val n = cnt[bin]
++        val r = sr[bin] / n; val g = sg[bin] / n; val bl = sb[bin] / n
++        fun dist(c: Cl) = kotlin.math.sqrt((c.r - r) * (c.r - r) + (c.g - g) * (c.g - g) + (c.b - bl) * (c.b - bl))
++        val near = clusters.minByOrNull { dist(it) }
++        if (near != null && (dist(near) < 70f || clusters.size >= 6)) {
++            val t = (near.n + n).toFloat()
++            near.r = (near.r * near.n + r * n) / t; near.g = (near.g * near.n + g * n) / t; near.b = (near.b * near.n + bl * n) / t; near.n += n
++        } else clusters.add(Cl(r, g, bl, n))
++    }
++    return clusters.sortedByDescending { it.n }.map { CoverColor(it.r / 255f, it.g / 255f, it.b / 255f, it.n.toFloat() / total) }
 +}
 diff --git a/app/src/main/java/com/prism/music/ui/player/DescriptionBuilder.kt b/app/src/main/java/com/prism/music/ui/player/DescriptionBuilder.kt
 new file mode 100644
@@ -1191,10 +1405,10 @@ index 0000000..3ff95a7
 +}
 diff --git a/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt b/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt
 new file mode 100644
-index 0000000..aa9a65b
+index 0000000..ba6284b
 --- /dev/null
 +++ b/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt
-@@ -0,0 +1,890 @@
+@@ -0,0 +1,899 @@
 +package com.prism.music.ui.player
 +
 +import android.graphics.Bitmap
@@ -1324,7 +1538,7 @@ index 0000000..aa9a65b
 +private val GREY = Color(0xFF9B9B9B)
 +private const val TWO_PI = 6.2831855f
 +
-+private class IW(val text: String, val s: Long, val e: Long)
++internal class IW(val text: String, val s: Long, val e: Long)
 +private class Chunk(val words: List<IW>, val emph: Boolean) {
 +    val start get() = words.first().s
 +    val end get() = words.last().e
@@ -1336,12 +1550,21 @@ index 0000000..aa9a65b
 +    val end get() = chunks.last().end
 +}
 +
-+private fun wholeWords(l: LyricLine, end: Long): List<IW> {
++internal fun wholeWords(l: LyricLine, end: Long, pace: Int): List<IW> {
 +    if (l.words.isEmpty()) {
 +        val parts = l.text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
 +        if (parts.isEmpty()) return emptyList()
-+        val step = (end - l.timeMs).coerceAtLeast(600L) / parts.size
-+        return parts.mapIndexed { i, p -> IW(p, l.timeMs + i * step, l.timeMs + (i + 1) * step) }
++        // A line timed only as a whole: its time shared out by the length of each word, over no more than the time the words
++        // take to sing (a line's time can run on through a pause), as the app's own lyric view does it. Spreading the words over
++        // the whole gap to the next line made them late whenever a line was sung quickly.
++        val letters = parts.sumOf { it.length }.coerceAtLeast(1)
++        val total = (end - l.timeMs).coerceAtLeast(600L)
++        val span = minOf(total, letters * pace.toLong() + 500L, total * 9 / 10).coerceAtLeast(200L)
++        var at = l.timeMs
++        return parts.map { p ->
++            val d = span * p.length / letters
++            IW(p, at, at + d).also { at += d }
++        }
 +    }
 +    // Synced words can be pieces of a word; join them until one ends in a space.
 +    val out = ArrayList<IW>()
@@ -1363,13 +1586,13 @@ index 0000000..aa9a65b
 +    return letters.length >= 3 && (w.e - w.s >= bigMs || (bigCaps && letters.all { it.isUpperCase() }))
 +}
 +
-+private fun buildPages(lines: List<LyricLine>, maxLines: Int, maxWords: Int, bigMs: Int, bigCaps: Boolean): List<Page> {
++private fun buildPages(lines: List<LyricLine>, maxLines: Int, maxWords: Int, bigMs: Int, bigCaps: Boolean, pace: Int, nudge: Int): List<Page> {
 +    val real = lines.filter { !it.isGap && it.text.isNotBlank() }
 +    val chunks = ArrayList<Pair<Chunk, Boolean>>()
 +    real.forEachIndexed { idx, l ->
 +        val next = real.getOrNull(idx + 1)?.timeMs ?: (l.timeMs + 4000)
 +        val end = if (l.endMs > l.timeMs) l.endMs else minOf(next, l.timeMs + 5000)
-+        val ws = wholeWords(l, end)
++        val ws = wholeWords(l, end, pace).let { w0 -> if (nudge == 0) w0 else w0.map { IW(it.text, it.s + nudge, it.e + nudge) } }
 +        var cur = ArrayList<IW>()
 +        var first = true
 +        fun flush(emph: Boolean) {
@@ -1557,8 +1780,8 @@ index 0000000..aa9a65b
 +    val c = LocalContainer.current
 +    val pc = c.player
 +    val context = LocalContext.current
-+    val pages = remember(lyricsState.lines, look.inkLyLines, look.inkLyWords, look.inkBigMs, look.inkBigCaps) {
-+        buildPages(lyricsState.lines, look.inkLyLines, look.inkLyWords, look.inkBigMs, look.inkBigCaps)
++    val pages = remember(lyricsState.lines, look.inkLyLines, look.inkLyWords, look.inkBigMs, look.inkBigCaps, look.inkPace, look.inkNudge) {
++        buildPages(lyricsState.lines, look.inkLyLines, look.inkLyWords, look.inkBigMs, look.inkBigCaps, look.inkPace, look.inkNudge)
 +    }
 +    val ly = lyLookOf(look)
 +    val countNow by pc.countdown.collectAsState()
@@ -1798,7 +2021,7 @@ index 0000000..aa9a65b
 +}
 +
 +/** A tap with two (or more) fingers down at once: it is taken before the single-finger tap sees it, so it never plays or pauses. */
-+private fun Modifier.twoFingerTap(onTap: (Int) -> Unit): Modifier = pointerInput(Unit) {
++internal fun Modifier.twoFingerTap(onTap: (Int) -> Unit): Modifier = pointerInput(Unit) {
 +    awaitEachGesture {
 +        var ev = awaitPointerEvent(PointerEventPass.Initial)
 +        val t0 = ev.changes.first().uptimeMillis
@@ -1821,7 +2044,7 @@ index 0000000..aa9a65b
 +
 +/** Previous, play or pause, next and the progress line: nothing else, in black and white, moved together by the controls settings. */
 +@Composable
-+private fun InkControls(look: PlayerPrefs, playing: Boolean, screenW: Dp, modifier: Modifier) {
++internal fun InkControls(look: PlayerPrefs, playing: Boolean, screenW: Dp, modifier: Modifier, ink: Color = Color.Black, paper: Color = Color.White) {
 +    val pc = LocalContainer.current.player
 +    var frac by remember { mutableFloatStateOf(0f) }
 +    var dragging by remember { mutableStateOf(false) }
@@ -1853,32 +2076,32 @@ index 0000000..aa9a65b
 +            Canvas(Modifier.fillMaxSize()) {
 +                val th = 4.dp.toPx() * look.inkCtlBarThick
 +                val cy = size.height / 2f
-+                drawLine(Color.Black.copy(alpha = 0.18f), Offset(0f, cy), Offset(size.width, cy), th, StrokeCap.Round)
-+                drawLine(Color.Black, Offset(0f, cy), Offset(size.width * frac, cy), th, StrokeCap.Round)
++                drawLine(ink.copy(alpha = 0.18f), Offset(0f, cy), Offset(size.width, cy), th, StrokeCap.Round)
++                drawLine(ink, Offset(0f, cy), Offset(size.width * frac, cy), th, StrokeCap.Round)
 +                val r = 7.dp.toPx() * k
-+                drawCircle(Color.Black, r, Offset(size.width * frac, cy))
-+                drawCircle(Color.White, r * 0.38f, Offset(size.width * frac, cy))
++                drawCircle(ink, r, Offset(size.width * frac, cy))
++                drawCircle(paper, r * 0.38f, Offset(size.width * frac, cy))
 +            }
 +        }
 +        Spacer(Modifier.height(look.inkCtlGap.dp))
 +        Row(horizontalArrangement = Arrangement.spacedBy(look.inkCtlButtonGap.dp), verticalAlignment = Alignment.CenterVertically) {
-+            InkButton(d, look.inkCtlFilled, 0) { pc.previous() }
-+            InkButton(d * 1.15f, look.inkCtlFilled, if (playing) 2 else 1) { pc.togglePlay() }
-+            InkButton(d, look.inkCtlFilled, 3) { pc.next() }
++            InkButton(d, look.inkCtlFilled, 0, ink, paper) { pc.previous() }
++            InkButton(d * 1.15f, look.inkCtlFilled, if (playing) 2 else 1, ink, paper) { pc.togglePlay() }
++            InkButton(d, look.inkCtlFilled, 3, ink, paper) { pc.next() }
 +        }
 +    }
 +}
 +
 +/** One round button with its picture drawn by hand: 0 previous, 1 play, 2 pause, 3 next. */
 +@Composable
-+private fun InkButton(size: Dp, filled: Boolean, kind: Int, onClick: () -> Unit) {
++private fun InkButton(size: Dp, filled: Boolean, kind: Int, ink: Color, paper: Color, onClick: () -> Unit) {
 +    Canvas(Modifier.size(size).pointerInput(kind) { detectTapGestures(onTap = { onClick() }) }) {
-+        val fg = if (filled) Color.White else Color.Black
++        val fg = if (filled) paper else ink
 +        val r = this.size.minDimension / 2f
 +        val c = Offset(this.size.width / 2f, this.size.height / 2f)
-+        if (filled) drawCircle(Color.Black, r, c) else {
-+            drawCircle(Color.White, r, c)
-+            drawCircle(Color.Black, r - 1.5.dp.toPx(), c, style = Stroke(3.dp.toPx()))
++        if (filled) drawCircle(ink, r, c) else {
++            drawCircle(paper, r, c)
++            drawCircle(ink, r - 1.5.dp.toPx(), c, style = Stroke(3.dp.toPx()))
 +        }
 +        val u = r * 0.34f
 +        fun tri(cx: Float, dir: Float) = Path().apply {
@@ -2111,7 +2334,7 @@ index 87b6225..6e8fc95 100644
  }
  
 diff --git a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
-index 932a5bc..34fcbfc 100644
+index 932a5bc..e95e565 100644
 --- a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 @@ -396,6 +396,35 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
@@ -2168,7 +2391,7 @@ index 932a5bc..34fcbfc 100644
                  )
                  if (fullBlur > 0f) FullArtworkBlurBackdrop(blurImage, Modifier.graphicsLayer { alpha = fullBlur })
              }
-@@ -1146,6 +1180,13 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1146,6 +1180,17 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
          // next and previous are a swipe away there too. The lyrics' own list is below it and keeps its scrolling.
          val titleSwipe = sideSwipe(panelOpen = !(lyricsOpen && !queueOpen && !statsOpen))
  
@@ -2178,10 +2401,81 @@ index 932a5bc..34fcbfc 100644
 +            settings.player.inkReveal, settings.player.inkRevealMs, settings.player.inkCoverFade, settings.player,
 +            onTogglePlay = { pc.togglePlay() }, dismissGesture = dismissGesture,
 +            coverSwipe = sideSwipe(false), copyDesc = settings.player.copyDescButton,
++        ) else if (settings.player.timelinePlayer) TimelinePlayerContent(
++            song, lyricsState, artUrl, settings.player, isPlaying,
++            onTogglePlay = { pc.togglePlay() }, dismissGesture = dismissGesture,
++            coverSwipe = sideSwipe(false), copyDesc = settings.player.copyDescButton,
 +        ) else
          if (wide) WidePlayerContent(
              song, isPlaying, buffering, position, hasNext, hasPrevious, videoMode, videoAvailable, lyricsState, covered,
              canvas, canvasSaved, artRequest, volume,
+diff --git a/app/src/main/java/com/prism/music/ui/player/PhoneFrame.kt b/app/src/main/java/com/prism/music/ui/player/PhoneFrame.kt
+new file mode 100644
+index 0000000..612809f
+--- /dev/null
++++ b/app/src/main/java/com/prism/music/ui/player/PhoneFrame.kt
+@@ -0,0 +1,61 @@
++package com.prism.music.ui.player
++
++import androidx.compose.foundation.Image
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.unit.dp
++import com.prism.music.data.prefs.PhoneSide
++import com.prism.music.ui.theme.LocalWindowLayout
++import com.prism.music.ui.theme.WindowLayout
++
++/**
++ * My fork: Player → "Phone-shaped player on wide screens". On a screen that is wider than it is tall (a tablet on its side), the
++ * full-screen player is drawn in a 9:16 phone-shaped area in the middle, with the phone's own layout, so a screen recording of it
++ * is a phone video. The sides are filled as chosen; a screen that is taller than wide is left alone.
++ */
++@Composable
++fun PhoneFramed(content: @Composable () -> Unit) {
++    val c = com.prism.music.ui.theme.LocalContainer.current
++    val p = c.settings.flow.collectAsState().value.player
++    val song = c.player.currentSong.collectAsState().value
++    BoxWithConstraints(Modifier.fillMaxSize()) {
++        if (!p.phoneFrame || maxWidth <= maxHeight) {
++            content()
++        } else {
++            val h = maxHeight * p.phoneFrameSize
++            val w = minOf(maxWidth, h * 9f / 16f)
++            val url = song?.let { com.prism.music.data.PlaylistCovers.artOf(it) }
++            val blur = if (p.phoneFrameSide == PhoneSide.COVER) rememberFullArtworkBlur(url) else null
++            val side = when (p.phoneFrameSide) {
++                PhoneSide.WHITE -> Color.White
++                PhoneSide.RED -> Color(0xFFE1251B)
++                PhoneSide.GREY -> Color(0xFF2A2A2D)
++                else -> Color.Black
++            }
++            val shape = RoundedCornerShape(p.phoneFrameCorner.dp)
++            Box(Modifier.fillMaxSize().background(side)) {
++                if (blur != null) Image(blur, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.9f)
++                Box(
++                    Modifier.align(Alignment.Center).size(w, h).clip(shape)
++                        .then(if (p.phoneFrameOutline) Modifier.border(1.dp, Color.White.copy(alpha = 0.25f), shape) else Modifier),
++                ) {
++                    CompositionLocalProvider(LocalWindowLayout provides WindowLayout.PHONE) { content() }
++                }
++            }
++        }
++    }
++}
 diff --git a/app/src/main/java/com/prism/music/ui/player/PlayerControls.kt b/app/src/main/java/com/prism/music/ui/player/PlayerControls.kt
 index f8135e9..5dd222b 100644
 --- a/app/src/main/java/com/prism/music/ui/player/PlayerControls.kt
@@ -2459,6 +2753,340 @@ index 5bea501..ada1379 100644
                      scaleX = g; scaleY = g
                      transformOrigin = TransformOrigin(if (centred) 0.5f else 0f, 0.5f)
                      this.alpha = alpha * swell
+diff --git a/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt b/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt
+new file mode 100644
+index 0000000..678bd19
+--- /dev/null
++++ b/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt
+@@ -0,0 +1,328 @@
++package com.prism.music.ui.player
++
++import android.graphics.Bitmap
++import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.animation.core.tween
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.Image
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.foundation.gestures.detectHorizontalDragGestures
++import androidx.compose.foundation.gestures.detectTapGestures
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.offset
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.statusBarsPadding
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.wrapContentWidth
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.State
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.derivedStateOf
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.runtime.mutableLongStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.produceState
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.runtime.withFrameNanos
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.BlendMode
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.CompositingStrategy
++import androidx.compose.ui.graphics.CornerRadius
++import androidx.compose.ui.graphics.FilterQuality
++import androidx.compose.ui.graphics.ImageBitmap
++import androidx.compose.ui.graphics.Path
++import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.graphics.StrokeJoin
++import androidx.compose.ui.graphics.TransformOrigin
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.graphics.drawscope.DrawScope
++import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.graphics.drawscope.clipPath
++import androidx.compose.ui.graphics.drawscope.clipRect
++import androidx.compose.ui.graphics.drawscope.rotate
++import androidx.compose.ui.graphics.drawscope.withTransform
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.input.pointer.PointerEventPass
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.input.pointer.positionChange
++import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.text.AnnotatedString
++import androidx.compose.ui.text.SpanStyle
++import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.text.buildAnnotatedString
++import androidx.compose.ui.text.drawText
++import androidx.compose.ui.text.font.Font
++import androidx.compose.ui.text.font.FontFamily
++import androidx.compose.ui.text.font.FontStyle
++import androidx.compose.ui.text.font.FontVariation
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.rememberTextMeasurer
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.text.withStyle
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.IntOffset
++import androidx.compose.ui.unit.IntSize
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import com.prism.music.R
++import com.prism.music.data.lyrics.LyricLine
++import com.prism.music.data.model.Song
++import com.prism.music.data.prefs.InkAlign
++import com.prism.music.data.prefs.InkAnchor
++import com.prism.music.data.prefs.InkBigSide
++import com.prism.music.data.prefs.InkCoverStyle
++import com.prism.music.data.prefs.InkFont
++import com.prism.music.data.prefs.InkLabelStyle
++import com.prism.music.data.prefs.InkMotion
++import com.prism.music.data.prefs.InkRecordStyle
++import com.prism.music.data.prefs.InkReveal
++import com.prism.music.data.prefs.InkSpin
++import com.prism.music.data.prefs.InkTone
++import com.prism.music.data.prefs.InkWeight
++import com.prism.music.data.prefs.PlayerPrefs
++import com.prism.music.data.prefs.TlFill
++import com.prism.music.data.prefs.TlShape
++import com.prism.music.data.prefs.TlTheme
++import com.prism.music.ui.theme.LocalContainer
++import java.util.Random
++import kotlin.math.atan2
++import kotlin.math.cos
++import kotlin.math.max
++import kotlin.math.sin
++import kotlin.math.sqrt
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.withContext
++import androidx.compose.ui.graphics.Brush
++
++/** One sung word of the Timeline player: [s] to [e] is when it is sung, [line] the line it belongs to. */
++private class TlWord(val text: String, val s: Long, val e: Long, val line: Int)
++
++/** A line as the Timeline player shows it under the lane: when it starts, and where its first word is in the word list. */
++private class TlLine(val start: Long, val first: Int, val count: Int)
++
++/**
++ * Every word of the song with the time it is sung. Words of a word-timed line are exact; a line timed only as a whole is
++ * shared out by word length over the time the words take to sing ([wholeWords], the same as the ink player), and [nudge]
++ * moves every word earlier or later. A word never runs on past the start of the next.
++ */
++private fun timelineWords(lines: List<LyricLine>, pace: Int, nudge: Int): Pair<List<TlWord>, List<TlLine>> {
++    val real = lines.filter { !it.isGap && it.text.isNotBlank() }
++    val words = ArrayList<TlWord>()
++    val out = ArrayList<TlLine>()
++    real.forEachIndexed { li, l ->
++        val next = real.getOrNull(li + 1)?.timeMs ?: (l.timeMs + 4000)
++        val end = if (l.endMs > l.timeMs) l.endMs else minOf(next, l.timeMs + 5000)
++        val ws = wholeWords(l, end, pace)
++        if (ws.isEmpty()) return@forEachIndexed
++        val first = words.size
++        ws.forEachIndexed { i, w ->
++            val nextStart = ws.getOrNull(i + 1)?.s ?: w.e
++            val e = maxOf(minOf(w.e, nextStart), w.s + 120L)
++            words.add(TlWord(w.text, w.s + nudge, e + nudge, out.size))
++        }
++        out.add(TlLine(ws.first().s + nudge, first, ws.size))
++    }
++    return words to out
++}
++
++/**
++ * The Timeline player: every word of the song is a block on a lane, as long as the word is sung, sliding past a fixed
++ * playhead. A block is filled by the playhead as its word is sung, so the fill and the singing can't drift apart, and the gaps
++ * between blocks are the rests. Under the lane the line being sung; at the bottom the cover and the song.
++ */
++@Composable
++internal fun TimelinePlayerContent(
++    song: Song,
++    lyricsState: LyricsState,
++    artUrl: String?,
++    look: PlayerPrefs,
++    playing: Boolean,
++    onTogglePlay: () -> Unit,
++    dismissGesture: Modifier,
++    coverSwipe: Modifier,
++    copyDesc: Boolean,
++) {
++    val c = LocalContainer.current
++    val pc = c.player
++    val context = LocalContext.current
++    val built = remember(lyricsState.lines, look.tlPace, look.tlNudge) { timelineWords(lyricsState.lines, look.tlPace, look.tlNudge) }
++    val words = built.first
++    val lines = built.second
++    val bg = when (look.tlTheme) { TlTheme.RED -> Color(0xFFE1251B); TlTheme.WHITE -> Color.White; TlTheme.BLACK -> Color(0xFF0E0E10) }
++    val fg = when (look.tlTheme) { TlTheme.RED -> Color.White; TlTheme.WHITE -> Color(0xFF141414); TlTheme.BLACK -> Color.White }
++    val accent = if (look.tlTheme == TlTheme.WHITE) Color(0xFFE1251B) else fg
++    val countNow by pc.countdown.collectAsState()
++    var controls by remember { mutableStateOf(false) }
++    val posNow = remember { mutableLongStateOf(0L) }
++    LaunchedEffect(Unit) { while (true) withFrameNanos { posNow.longValue = pc.lyricPosition } }
++    // Which line is being sung and how many of its words are sung: changes once per word, so only the line's text is redrawn.
++    val cur by remember(lines, words) {
++        derivedStateOf {
++            val pos = posNow.longValue
++            var li = 0
++            for (i in lines.indices) { if (lines[i].start <= pos) li = i else break }
++            var n = 0
++            val l = lines.getOrNull(li)
++            if (l != null) { var j = l.first; while (j < l.first + l.count && words[j].s <= pos) { n++; j++ } }
++            li * 1000 + n
++        }
++    }
++    val art by produceState<ImageBitmap?>(null, artUrl) {
++        value = null
++        val u = artUrl ?: return@produceState
++        value = withContext(Dispatchers.Default) { decodeSmall(context, u, 240)?.asImageBitmap() }
++    }
++    val measurer = rememberTextMeasurer()
++    BoxWithConstraints(
++        Modifier.fillMaxSize().background(bg)
++            .then(if (look.inkCtl) Modifier.twoFingerTap { _ -> controls = !controls } else Modifier)
++            .then(dismissGesture)
++            .pointerInput(Unit) { detectTapGestures(onTap = { onTogglePlay() }) },
++    ) {
++        val w = maxWidth
++        val h = maxHeight
++        val laneH = w * look.tlBlockH
++        val areaH = laneH * 2f
++        val laneTop = h * 0.42f - areaH / 2f + look.tlLaneY.dp
++        val cache = remember(words, look.tlTextSize, look.tlSpeed, look.tlMinW, look.tlGap, look.tlBlockH, w) { HashMap<Int, TextLayoutResult>() }
++        Canvas(
++            Modifier.offset(y = laneTop).fillMaxWidth().height(areaH).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
++        ) {
++            val wPx = size.width
++            val lane = size.height / 2f
++            val top = lane / 2f
++            val pos = posNow.longValue
++            val k = look.tlSpeed * wPx / 1000f
++            val px = look.tlPlayX * wPx
++            val gap = look.tlGap.dp.toPx()
++            val minW = look.tlMinW * wPx
++            val stroke = look.tlOutline.dp.toPx()
++            val radius = when (look.tlShape) { TlShape.PILL -> lane / 2f; TlShape.ROUNDED -> lane * 0.22f; TlShape.SQUARE -> 0f }
++            val baseFs = lane * 0.36f * look.tlTextSize
++            for (i in words.indices) {
++                val wd = words[i]
++                val x0 = px + (wd.s - pos) * k
++                val x1 = px + (wd.e - pos) * k
++                if (x1 < -wPx * 0.05f) continue
++                if (x0 > wPx * 1.05f) break
++                val left = x0 + gap / 2f
++                val wid = maxOf(x1 - x0 - gap, minW)
++                val frac = when (look.tlFill) {
++                    TlFill.SWEEP -> ((pos - wd.s).toFloat() / (wd.e - wd.s).coerceAtLeast(1L)).coerceIn(0f, 1f)
++                    TlFill.WHOLE -> if (pos >= wd.s) 1f else 0f
++                    TlFill.NONE -> 0f
++                }
++                val fillX = left + wid * frac
++                val tl = Offset(left, top)
++                val sz = Size(wid, lane)
++                val cr = CornerRadius(radius, radius)
++                if (frac > 0f) clipRect(left, top, fillX, top + lane) { drawRoundRect(fg, tl, sz, cr) }
++                drawRoundRect(fg, tl, sz, cr, style = Stroke(stroke))
++                val lay = cache.getOrPut(i) {
++                    var fs = baseFs
++                    var r = measurer.measure(wd.text, TextStyle(fontSize = fs.toSp(), fontWeight = FontWeight.Bold))
++                    val maxTw = wid * 0.88f
++                    if (r.size.width > maxTw) {
++                        fs = (fs * maxTw / r.size.width).coerceAtLeast(baseFs * 0.35f)
++                        r = measurer.measure(wd.text, TextStyle(fontSize = fs.toSp(), fontWeight = FontWeight.Bold))
++                    }
++                    r
++                }
++                val tx = left + (wid - lay.size.width) / 2f
++                val ty = top + (lane - lay.size.height) / 2f
++                // The part of the word the playhead has not reached is drawn in the ink colour, the part it has, on the fill.
++                clipRect(maxOf(fillX, left), top, left + wid, top + lane) { drawText(lay, color = fg, topLeft = Offset(tx, ty)) }
++                if (frac > 0f) clipRect(left, top, fillX, top + lane) { drawText(lay, color = bg, topLeft = Offset(tx, ty)) }
++            }
++            if (look.tlPlayhead) drawLine(accent, Offset(px, top - lane * 0.3f), Offset(px, top + lane * 1.3f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
++            if (look.tlFadeEdges) drawRect(
++                Brush.horizontalGradient(0f to Color.Transparent, 0.1f to Color.Black, 0.9f to Color.Black, 1f to Color.Transparent),
++                blendMode = BlendMode.DstIn,
++            )
++        }
++        if (look.tlShowLine) {
++            val li = cur / 1000
++            val sung = cur % 1000
++            val line = lines.getOrNull(li)
++            if (line != null) {
++                val text = buildAnnotatedString {
++                    for (j in 0 until line.count) {
++                        if (j > 0) append(' ')
++                        withStyle(SpanStyle(color = fg.copy(alpha = if (j < sung) 1f else 0.5f))) { append(words[line.first + j].text) }
++                    }
++                }
++                Text(
++                    text,
++                    fontSize = with(LocalDensity.current) { (w * 0.055f * look.tlLineSize).toSp() },
++                    fontWeight = FontWeight.Bold,
++                    modifier = Modifier.offset(y = laneTop + areaH + 6.dp).fillMaxWidth().padding(horizontal = w * 0.09f),
++                )
++            }
++        }
++        if (look.tlShowMeta) {
++            val tile = w * 0.1f * look.tlCoverSize
++            Row(
++                Modifier.align(Alignment.BottomStart).width(w * 0.62f).padding(start = w * 0.09f, bottom = h * 0.05f).then(coverSwipe),
++                verticalAlignment = Alignment.CenterVertically,
++            ) {
++                Box(Modifier.size(tile).clip(RoundedCornerShape(tile * 0.16f)).background(fg.copy(alpha = 0.15f))) {
++                    art?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
++                }
++                Spacer(Modifier.width(w * 0.03f))
++                Column {
++                    Text(song.title, color = fg.copy(alpha = 0.9f), fontSize = with(LocalDensity.current) { (w * 0.042f).toSp() }, maxLines = 1)
++                    Text(song.artists.joinToString(", ") { it.name }, color = fg.copy(alpha = 0.6f), fontSize = with(LocalDensity.current) { (w * 0.036f).toSp() }, maxLines = 1)
++                }
++            }
++        }
++        if (copyDesc) {
++            Text(
++                "Copy description", color = fg.copy(alpha = 0.7f), fontSize = 15.sp,
++                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).pointerInput(song.id, lyricsState.lines) {
++                    detectTapGestures(onTap = {
++                        val ls = lyricsState.lines
++                        if (ls.isEmpty()) android.widget.Toast.makeText(context, "No lyrics loaded yet", android.widget.Toast.LENGTH_SHORT).show()
++                        else {
++                            val best = c.bestParts.current.value?.takeIf { it.songId == song.id }?.startMs
++                            val artist = song.artists.joinToString(", ") { it.name }
++                            val text = DescriptionBuilder.build(song.title, artist, ls, best)
++                            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
++                            cm.setPrimaryClip(android.content.ClipData.newPlainText("description", text))
++                            android.widget.Toast.makeText(context, "Copied", android.widget.Toast.LENGTH_SHORT).show()
++                        }
++                    })
++                },
++            )
++        }
++        if (countNow > 0) Text(
++            countNow.toString(), color = fg, fontWeight = FontWeight.Bold, fontSize = 150.sp,
++            textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center),
++        )
++        if (controls && look.inkCtl) InkControls(look, playing, w, Modifier.align(Alignment.BottomCenter), ink = fg, paper = bg)
++    }
++}
 diff --git a/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt b/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
 index c15a3d0..20dd55c 100644
 --- a/app/src/main/java/com/prism/music/ui/player/WidePlayer.kt
@@ -2625,7 +3253,7 @@ index 767c605..f426827 100644
                              Spot(PlayerPart.SHUFFLE_REPEAT) { Icon(PrismIcons.Repeat, null, Modifier.size(16.dp), tint = Ink) }
                          }
 diff --git a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
-index 004c82b..f619160 100644
+index 004c82b..6a95965 100644
 --- a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 +++ b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 @@ -172,11 +172,33 @@ internal fun PlayerLayoutRows() {
@@ -2667,7 +3295,7 @@ index 004c82b..f619160 100644
          PlayerBackground.GRADIENT -> SliderRow(
              tr(R.string.gradient_depth), s.view.gradientDepth, 0f..1f, ::percent, info = tr(R.string.gradient_depth_info), changed = ch("player_gradient_depth"),
          ) { prefs.setGradientDepth(it) }
-@@ -292,6 +314,115 @@ internal fun PlayerCoverRows() {
+@@ -292,6 +314,145 @@ internal fun PlayerCoverRows() {
      SliderRow(
          tr(R.string.cover_corners), s.player.artCorners.toFloat(), 0f..32f, { artCornerWords(it.roundToInt()) }, steps = 7, changed = ch("player_art_corners"),
      ) { prefs.setPlayerArtCorners(it.roundToInt()) }
@@ -2773,6 +3401,36 @@ index 004c82b..f619160 100644
 +    SliderRow("Best part: left / right", s.player.inkBestX.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setInkBestX(it.roundToInt()) }
 +    SliderRow("Best part: up / down", s.player.inkBestY.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setInkBestY(it.roundToInt()) }
 +    SliderRow("Best part: size", s.player.inkBestSize, 0.6f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setInkBestSize(it) }
++    InkSettingsHeader("Ink player: lyric timing")
++    SliderRow("Ink lyrics: speed of words in lines timed only as a whole", s.player.inkPace.toFloat(), 40f..160f, { "${it.roundToInt()} ms per letter" }, info = "Only for songs whose lyrics are timed line by line (word-timed lyrics are exact). Lower makes the words come faster, higher slower.") { prefs.setInkPace(it.roundToInt()) }
++    SliderRow("Ink lyrics: words earlier / later", s.player.inkNudge.toFloat(), -1500f..1500f, { "${it.roundToInt()} ms" }, info = "Moves every word of the ink player. Negative shows words earlier.") { prefs.setInkNudge(it.roundToInt()) }
++    InkSettingsHeader("Timeline player")
++    SwitchRow("Timeline player", s.player.timelinePlayer, info = "Every word is a block on a lane that slides past a fixed playhead and fills as the word is sung. Turning it on turns the ink player off.") { prefs.setTimelinePlayer(it) }
++    PickListRow("Timeline: colours", com.prism.music.data.prefs.TlTheme.entries, s.player.tlTheme, { it.label }) { prefs.setTlTheme(it) }
++    SliderRow("Timeline: scroll speed", s.player.tlSpeed, 0.25f..1.4f, { "${(it * 100).roundToInt()}% of the width per second" }, info = "How far the blocks move each second: the blocks get longer as this rises.") { prefs.setTlSpeed(it) }
++    SliderRow("Timeline: height of the blocks", s.player.tlBlockH, 0.07f..0.3f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlBlockH(it) }
++    SliderRow("Timeline: smallest block", s.player.tlMinW, 0.03f..0.25f, { "${(it * 100).roundToInt()}%" }, info = "Very short words are given at least this much width.") { prefs.setTlMinW(it) }
++    SliderRow("Timeline: gap between blocks", s.player.tlGap.toFloat(), 0f..16f, { "${it.roundToInt()} dp" }) { prefs.setTlGap(it.roundToInt()) }
++    PickListRow("Timeline: shape of the blocks", com.prism.music.data.prefs.TlShape.entries, s.player.tlShape, { it.label }) { prefs.setTlShape(it) }
++    SliderRow("Timeline: outline thickness", s.player.tlOutline, 0.5f..6f, { "${"%.1f".format(it)} dp" }) { prefs.setTlOutline(it) }
++    PickListRow("Timeline: how a block fills", com.prism.music.data.prefs.TlFill.entries, s.player.tlFill, { it.label }) { prefs.setTlFill(it) }
++    SliderRow("Timeline: playhead left / right", s.player.tlPlayX, 0.1f..0.9f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlPlayX(it) }
++    SwitchRow("Timeline: show the playhead line", s.player.tlPlayhead) { prefs.setTlPlayhead(it) }
++    SliderRow("Timeline: lane up / down", s.player.tlLaneY.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setTlLaneY(it.roundToInt()) }
++    SliderRow("Timeline: size of the words in the blocks", s.player.tlTextSize, 0.6f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlTextSize(it) }
++    SwitchRow("Timeline: fade the blocks at the screen edges", s.player.tlFadeEdges) { prefs.setTlFadeEdges(it) }
++    SwitchRow("Timeline: show the line being sung", s.player.tlShowLine) { prefs.setTlShowLine(it) }
++    SliderRow("Timeline: size of that line", s.player.tlLineSize, 0.6f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlLineSize(it) }
++    SwitchRow("Timeline: show the cover and song", s.player.tlShowMeta, info = "Swiping left or right on them changes the song.") { prefs.setTlShowMeta(it) }
++    SliderRow("Timeline: size of the cover", s.player.tlCoverSize, 0.6f..3f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlCoverSize(it) }
++    SliderRow("Timeline: speed of words in lines timed only as a whole", s.player.tlPace.toFloat(), 40f..160f, { "${it.roundToInt()} ms per letter" }) { prefs.setTlPace(it.roundToInt()) }
++    SliderRow("Timeline: words earlier / later", s.player.tlNudge.toFloat(), -1500f..1500f, { "${it.roundToInt()} ms" }, info = "Moves every block. Negative shows the words earlier.") { prefs.setTlNudge(it.roundToInt()) }
++    InkSettingsHeader("Phone-shaped player on wide screens")
++    SwitchRow("Phone-shaped player (9:16) when the screen is wide", s.player.phoneFrame, info = "On a tablet held on its side, the full-screen player is drawn in a phone-shaped 9:16 area in the middle, with the phone layout, so a screen recording is a phone video.") { prefs.setPhoneFrame(it) }
++    PickListRow("Phone-shaped player: the empty sides", com.prism.music.data.prefs.PhoneSide.entries, s.player.phoneFrameSide, { it.label }) { prefs.setPhoneFrameSide(it) }
++    SliderRow("Phone-shaped player: size", s.player.phoneFrameSize, 0.6f..1f, { "${(it * 100).roundToInt()}%" }, info = "Below 100% leaves a margin above and below.") { prefs.setPhoneFrameSize(it) }
++    SliderRow("Phone-shaped player: rounded corners", s.player.phoneFrameCorner.toFloat(), 0f..60f, { "${it.roundToInt()} dp" }) { prefs.setPhoneFrameCorner(it.roundToInt()) }
++    SwitchRow("Phone-shaped player: thin outline", s.player.phoneFrameOutline) { prefs.setPhoneFrameOutline(it) }
 +    SliderRow("Gap between cover and title (tablet)", s.player.wideCreditsGap.toFloat(), 0f..60f, { "${it.roundToInt()} dp" }) { prefs.setWideCreditsGap(it.roundToInt()) }
 +    // My fork: the tablet player's lyrics area.
 +    SliderRow("Lyrics gap to the screen edge (tablet)", s.player.lyricsRightGap.toFloat(), 0f..300f, { "${it.roundToInt()} dp" }) { prefs.setLyricsRightGap(it.roundToInt()) }
@@ -2783,7 +3441,7 @@ index 004c82b..f619160 100644
      // The player cover's shape has its one home here (plan §2.6).
      PickCardsRow(
          tr(R.string.settings_player_cover_shape), CoverShape.entries, s.shapes.player, { it.label }, changed = ch("cover_shape_player"), columns = 3,
-@@ -856,3 +987,12 @@ val playerIndex: List<SettingEntry> by lazy {
+@@ -856,3 +1017,12 @@ val playerIndex: List<SettingEntry> by lazy {
          )
      }
  }
