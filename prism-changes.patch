@@ -2755,7 +2755,7 @@ index 5bea501..ada1379 100644
                      this.alpha = alpha * swell
 diff --git a/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt b/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt
 new file mode 100644
-index 0000000..678bd19
+index 0000000..e04e3a3
 --- /dev/null
 +++ b/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt
 @@ -0,0 +1,328 @@
@@ -2809,7 +2809,7 @@ index 0000000..678bd19
 +import androidx.compose.ui.graphics.BlendMode
 +import androidx.compose.ui.graphics.Color
 +import androidx.compose.ui.graphics.CompositingStrategy
-+import androidx.compose.ui.graphics.CornerRadius
++import androidx.compose.ui.geometry.CornerRadius
 +import androidx.compose.ui.graphics.FilterQuality
 +import androidx.compose.ui.graphics.ImageBitmap
 +import androidx.compose.ui.graphics.Path
