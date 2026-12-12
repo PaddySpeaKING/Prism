@@ -31,7 +31,7 @@ index b028c48..719c991 100644
          /** When NetEase and KuGou started returning word-by-word lyrics (Oct 2026). */
          const val WORDS_SINCE = 1_791_080_000_000L
 diff --git a/app/src/main/java/com/prism/music/data/prefs/Settings.kt b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
-index bb89434..0d130c1 100644
+index bb89434..c1b5fb5 100644
 --- a/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 +++ b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 @@ -222,7 +222,7 @@ val LyricsStyle.motion: LyricsMotion get() = when (this) {
@@ -43,7 +43,7 @@ index bb89434..0d130c1 100644
  }
  
  /** Whether a Style moves lines timed only as a whole word by word (Karaoke, Bold card and Typewriter did). */
-@@ -684,8 +684,252 @@ data class PlayerPrefs(
+@@ -684,8 +684,284 @@ data class PlayerPrefs(
      val navBand: Boolean = true,
      /** #591 (1.8.8.5): the Vinyl layout's tonearm as it was, or with its head bent in toward the spindle as on a real turntable. */
      val tonearm: TonearmStyle = TonearmStyle.CLASSIC,
@@ -189,6 +189,32 @@ index bb89434..0d130c1 100644
 +    val tlAnim: TlAnim = TlAnim.NONE,
 +    val tlAnimAmount: Float = 1f,
 +    val tlTag: Boolean = true,
++    val ringPlayer: Boolean = false,
++    val ringMuffle: Boolean = true,
++    val ringCutoff: Int = 2700,
++    val ringRelease: Int = 80,
++    val ringWindow: Int = 24,
++    val ringBurst: Float = 3.5f,
++    val ringBurstGap: Float = 2.5f,
++    val ringBursts: Int = 3,
++    val ringSnap: Boolean = true,
++    val ringBallSpeed: Float = 3.8f,
++    val ringBounce: Float = 1f,
++    val ringGravity: Float = 0f,
++    val ringBallSize: Float = 1f,
++    val ringTrail: Float = 1f,
++    val ringArena: Float = 0.46f,
++    val ringCount: Int = 220,
++    val ringTotal: Int = 2000,
++    val ringTone: RingTone = RingTone.COVER,
++    val ringBloom: Float = 1f,
++    val ringSparks: Float = 1f,
++    val ringSpin: Float = 6f,
++    val ringCentre: RingCentre = RingCentre.RINGS,
++    val ringLyrics: Boolean = true,
++    val ringLyricsY: Int = 0,
++    val ringLyricsSize: Float = 1f,
++    val ringShowTitle: Boolean = true,
 +    val tlMetaTop: Boolean = true,
 +    val tlMetaAlign: TlAlign = TlAlign.LEFT,
 +    val tlMetaX: Int = 0,
@@ -265,6 +291,12 @@ index bb89434..0d130c1 100644
 +/** My fork: how a word's block fills as the word is sung. */
 +enum class TlFill(val label: String) { SWEEP("Fills along the word as it is sung"), WHOLE("Fills all at once when the word starts"), NONE("Does not fill") }
 +
++/** My fork: the colour of the Ring Escape player's rings. */
++enum class RingTone(val label: String) { COVER("From the cover"), WHITE("White"), RED("Red"), GOLD("Gold"), BLUE("Blue") }
++
++/** My fork: what the Ring Escape player shows in the middle of its circle. */
++enum class RingCentre(val label: String) { RINGS("The number of rings left"), TIME("The time left in the song"), NOTHING("Nothing") }
++
 +/** My fork: which side the Timeline player's cover and song sit on. */
 +enum class TlAlign(val label: String) { LEFT("Left"), CENTER("Middle"), RIGHT("Right") }
 +
@@ -296,7 +328,7 @@ index bb89434..0d130c1 100644
  /** #591: the Vinyl layout's tonearm. */
  enum class TonearmStyle(val label: String) { CLASSIC(tr(R.string.tonearm_classic)), TURNTABLE(tr(R.string.tonearm_turntable)) }
  /**
-@@ -964,7 +1208,7 @@ enum class PlayerPart(val label: String) {
+@@ -964,7 +1240,7 @@ enum class PlayerPart(val label: String) {
      HANDLE(tr(R.string.handle_at_the_top)), FROM_ALBUM(tr(R.string.from_the_album)), COVER(tr(R.string.cover)),
      TITLE(tr(R.string.title)), ARTIST(tr(R.string.artist)), LIKE(tr(R.string.widget_like)), MENU(tr(R.string.song_menu)),
      LYRIC_LINE(tr(R.string.current_lyric)), PROGRESS(tr(R.string.progress_bar)), TIMES(tr(R.string.times)),
@@ -305,7 +337,7 @@ index bb89434..0d130c1 100644
      /** Shown only while Crossfade is on (Settings → Sound): the mark where the next song comes in, and the covers blending. */
      CROSSFADE_MARK(tr(R.string.crossfade_mark)), BLEND_COVERS(tr(R.string.cover_and_title_blend_too)),
      SHUFFLE_REPEAT(tr(R.string.shuffle_repeat)), VOLUME(tr(R.string.volume)), BUTTONS(tr(R.string.buttons)),
-@@ -972,7 +1216,7 @@ enum class PlayerPart(val label: String) {
+@@ -972,7 +1248,7 @@ enum class PlayerPart(val label: String) {
  
      companion object {
          /** The parts with no switch of their own before 1.8.0: hidden ones are kept by name in [PlayerParts.hidden]. */
@@ -314,7 +346,7 @@ index bb89434..0d130c1 100644
          /** Only on the player (and in the editor) while Crossfade is on. */
          val CROSSFADE = setOf(CROSSFADE_MARK, BLEND_COVERS)
      }
-@@ -2339,6 +2583,158 @@ class SettingsRepository(
+@@ -2339,6 +2615,184 @@ class SettingsRepository(
          val playerBackground = stringPreferencesKey("player_background")
          val playerBackdropShow = floatPreferencesKey("player_backdrop_show")
          val playerArtCorners = intPreferencesKey("player_art_corners")
@@ -455,6 +487,32 @@ index bb89434..0d130c1 100644
 +        val tlAnim = stringPreferencesKey("tl_anim")
 +        val tlAnimAmount = floatPreferencesKey("tl_anim_amount")
 +        val tlTag = booleanPreferencesKey("tl_tag")
++        val ringPlayer = booleanPreferencesKey("ring_player")
++        val ringMuffle = booleanPreferencesKey("ring_muffle")
++        val ringCutoff = intPreferencesKey("ring_cutoff")
++        val ringRelease = intPreferencesKey("ring_release")
++        val ringWindow = intPreferencesKey("ring_window")
++        val ringBurst = floatPreferencesKey("ring_burst")
++        val ringBurstGap = floatPreferencesKey("ring_burst_gap")
++        val ringBursts = intPreferencesKey("ring_bursts")
++        val ringSnap = booleanPreferencesKey("ring_snap")
++        val ringBallSpeed = floatPreferencesKey("ring_ball_speed")
++        val ringBounce = floatPreferencesKey("ring_bounce")
++        val ringGravity = floatPreferencesKey("ring_gravity")
++        val ringBallSize = floatPreferencesKey("ring_ball_size")
++        val ringTrail = floatPreferencesKey("ring_trail")
++        val ringArena = floatPreferencesKey("ring_arena")
++        val ringCount = intPreferencesKey("ring_count")
++        val ringTotal = intPreferencesKey("ring_total")
++        val ringTone = stringPreferencesKey("ring_tone")
++        val ringBloom = floatPreferencesKey("ring_bloom")
++        val ringSparks = floatPreferencesKey("ring_sparks")
++        val ringSpin = floatPreferencesKey("ring_spin")
++        val ringCentre = stringPreferencesKey("ring_centre")
++        val ringLyrics = booleanPreferencesKey("ring_lyrics")
++        val ringLyricsY = intPreferencesKey("ring_lyrics_y")
++        val ringLyricsSize = floatPreferencesKey("ring_lyrics_size")
++        val ringShowTitle = booleanPreferencesKey("ring_show_title")
 +        val tlMetaTop = booleanPreferencesKey("tl_meta_top")
 +        val tlMetaAlign = stringPreferencesKey("tl_meta_align")
 +        val tlMetaX = intPreferencesKey("tl_meta_x")
@@ -473,7 +531,7 @@ index bb89434..0d130c1 100644
          val transportStyle = stringPreferencesKey("transport_style")
          val coverSize = stringPreferencesKey("cover_size")
          val scrubberStyle = stringPreferencesKey("scrubber_style")
-@@ -3186,6 +3582,158 @@ class SettingsRepository(
+@@ -3186,6 +3640,184 @@ class SettingsRepository(
                  handle = p[K.playerHandle] ?: d.player.handle,
                  navBand = p[K.playerNavBand] ?: d.player.navBand,
                  tonearm = p.enum(K.vinylTonearmStyle, d.player.tonearm),
@@ -614,6 +672,32 @@ index bb89434..0d130c1 100644
 +                tlAnim = p.enum(K.tlAnim, d.player.tlAnim),
 +                tlAnimAmount = (p[K.tlAnimAmount] ?: d.player.tlAnimAmount).coerceIn(0.3f, 2f),
 +                tlTag = p[K.tlTag] ?: d.player.tlTag,
++                ringPlayer = p[K.ringPlayer] ?: d.player.ringPlayer,
++                ringMuffle = p[K.ringMuffle] ?: d.player.ringMuffle,
++                ringCutoff = (p[K.ringCutoff] ?: d.player.ringCutoff).coerceIn(800,6000),
++                ringRelease = (p[K.ringRelease] ?: d.player.ringRelease).coerceIn(20,400),
++                ringWindow = (p[K.ringWindow] ?: d.player.ringWindow).coerceIn(8,60),
++                ringBurst = (p[K.ringBurst] ?: d.player.ringBurst).coerceIn(1.5f,10f),
++                ringBurstGap = (p[K.ringBurstGap] ?: d.player.ringBurstGap).coerceIn(0.5f,8f),
++                ringBursts = (p[K.ringBursts] ?: d.player.ringBursts).coerceIn(1,8),
++                ringSnap = p[K.ringSnap] ?: d.player.ringSnap,
++                ringBallSpeed = (p[K.ringBallSpeed] ?: d.player.ringBallSpeed).coerceIn(1.5f,8f),
++                ringBounce = (p[K.ringBounce] ?: d.player.ringBounce).coerceIn(0.8f,1.1f),
++                ringGravity = (p[K.ringGravity] ?: d.player.ringGravity).coerceIn(0f,3f),
++                ringBallSize = (p[K.ringBallSize] ?: d.player.ringBallSize).coerceIn(0.5f,2.5f),
++                ringTrail = (p[K.ringTrail] ?: d.player.ringTrail).coerceIn(0f,2f),
++                ringArena = (p[K.ringArena] ?: d.player.ringArena).coerceIn(0.3f,0.7f),
++                ringCount = (p[K.ringCount] ?: d.player.ringCount).coerceIn(60,500),
++                ringTotal = (p[K.ringTotal] ?: d.player.ringTotal).coerceIn(100,5000),
++                ringTone = p.enum(K.ringTone, d.player.ringTone),
++                ringBloom = (p[K.ringBloom] ?: d.player.ringBloom).coerceIn(0f,2f),
++                ringSparks = (p[K.ringSparks] ?: d.player.ringSparks).coerceIn(0f,2f),
++                ringSpin = (p[K.ringSpin] ?: d.player.ringSpin).coerceIn(0f,30f),
++                ringCentre = p.enum(K.ringCentre, d.player.ringCentre),
++                ringLyrics = p[K.ringLyrics] ?: d.player.ringLyrics,
++                ringLyricsY = (p[K.ringLyricsY] ?: d.player.ringLyricsY).coerceIn(-300,300),
++                ringLyricsSize = (p[K.ringLyricsSize] ?: d.player.ringLyricsSize).coerceIn(0.6f,2f),
++                ringShowTitle = p[K.ringShowTitle] ?: d.player.ringShowTitle,
 +                tlMetaTop = p[K.tlMetaTop] ?: d.player.tlMetaTop,
 +                tlMetaAlign = p.enum(K.tlMetaAlign, d.player.tlMetaAlign),
 +                tlMetaX = (p[K.tlMetaX] ?: d.player.tlMetaX).coerceIn(-400, 400),
@@ -632,7 +716,7 @@ index bb89434..0d130c1 100644
              ),
              tv = TvPrefs(
                  ambientMinutes = (p[K.tvAmbientMinutes] ?: d.tv.ambientMinutes).coerceIn(0, 60),
-@@ -3802,6 +4350,158 @@ class SettingsRepository(
+@@ -3802,6 +4434,184 @@ class SettingsRepository(
      fun setPlayerBackground(v: PlayerBackground) = edit { it[K.playerBackground] = v.name }
      fun setPlayerBackdropShow(v: Float) = edit { it[K.playerBackdropShow] = v }
      fun setPlayerArtCorners(v: Int) = edit { it[K.playerArtCorners] = v }
@@ -642,7 +726,7 @@ index bb89434..0d130c1 100644
 +    fun setWideCreditsGap(v: Int) = edit { it[K.wideCreditsGap] = v }
 +    fun setCopyDescButton(v: Boolean) = edit { it[K.copyDescButton] = v }
 +    fun setCountdown(v: Boolean) = edit { it[K.countdown] = v }
-+    fun setInkPlayer(v: Boolean) = edit { it[K.inkPlayer] = v; if (v) it[K.timelinePlayer] = false }
++    fun setInkPlayer(v: Boolean) = edit { it[K.inkPlayer] = v; if (v) { it[K.timelinePlayer] = false; it[K.ringPlayer] = false } }
 +    fun setInkLyricsFps(v: Int) = edit { it[K.inkLyricsFps] = v }
 +    fun setInkCoverFps(v: Int) = edit { it[K.inkCoverFps] = v }
 +    fun setInkTagFps(v: Int) = edit { it[K.inkTagFps] = v }
@@ -750,7 +834,7 @@ index bb89434..0d130c1 100644
 +    fun setInkBestSize(v: Float) = edit { it[K.inkBestSize] = v }
 +    fun setInkPace(v: Int) = edit { it[K.inkPace] = v }
 +    fun setInkNudge(v: Int) = edit { it[K.inkNudge] = v }
-+    fun setTimelinePlayer(v: Boolean) = edit { it[K.timelinePlayer] = v; if (v) it[K.inkPlayer] = false }
++    fun setTimelinePlayer(v: Boolean) = edit { it[K.timelinePlayer] = v; if (v) { it[K.inkPlayer] = false; it[K.ringPlayer] = false } }
 +    fun setTlTheme(v: TlTheme) = edit { it[K.tlTheme] = v.name }
 +    fun setTlSpeed(v: Float) = edit { it[K.tlSpeed] = v }
 +    fun setTlBlockH(v: Float) = edit { it[K.tlBlockH] = v }
@@ -773,6 +857,32 @@ index bb89434..0d130c1 100644
 +    fun setTlAnim(v: TlAnim) = edit { it[K.tlAnim] = v.name }
 +    fun setTlAnimAmount(v: Float) = edit { it[K.tlAnimAmount] = v }
 +    fun setTlTag(v: Boolean) = edit { it[K.tlTag] = v }
++    fun setRingPlayer(v: Boolean) = edit { it[K.ringPlayer] = v; if (v) { it[K.inkPlayer] = false; it[K.timelinePlayer] = false } }
++    fun setRingMuffle(v: Boolean) = edit { it[K.ringMuffle] = v }
++    fun setRingCutoff(v: Int) = edit { it[K.ringCutoff] = v }
++    fun setRingRelease(v: Int) = edit { it[K.ringRelease] = v }
++    fun setRingWindow(v: Int) = edit { it[K.ringWindow] = v }
++    fun setRingBurst(v: Float) = edit { it[K.ringBurst] = v }
++    fun setRingBurstGap(v: Float) = edit { it[K.ringBurstGap] = v }
++    fun setRingBursts(v: Int) = edit { it[K.ringBursts] = v }
++    fun setRingSnap(v: Boolean) = edit { it[K.ringSnap] = v }
++    fun setRingBallSpeed(v: Float) = edit { it[K.ringBallSpeed] = v }
++    fun setRingBounce(v: Float) = edit { it[K.ringBounce] = v }
++    fun setRingGravity(v: Float) = edit { it[K.ringGravity] = v }
++    fun setRingBallSize(v: Float) = edit { it[K.ringBallSize] = v }
++    fun setRingTrail(v: Float) = edit { it[K.ringTrail] = v }
++    fun setRingArena(v: Float) = edit { it[K.ringArena] = v }
++    fun setRingCount(v: Int) = edit { it[K.ringCount] = v }
++    fun setRingTotal(v: Int) = edit { it[K.ringTotal] = v }
++    fun setRingTone(v: RingTone) = edit { it[K.ringTone] = v.name }
++    fun setRingBloom(v: Float) = edit { it[K.ringBloom] = v }
++    fun setRingSparks(v: Float) = edit { it[K.ringSparks] = v }
++    fun setRingSpin(v: Float) = edit { it[K.ringSpin] = v }
++    fun setRingCentre(v: RingCentre) = edit { it[K.ringCentre] = v.name }
++    fun setRingLyrics(v: Boolean) = edit { it[K.ringLyrics] = v }
++    fun setRingLyricsY(v: Int) = edit { it[K.ringLyricsY] = v }
++    fun setRingLyricsSize(v: Float) = edit { it[K.ringLyricsSize] = v }
++    fun setRingShowTitle(v: Boolean) = edit { it[K.ringShowTitle] = v }
 +    fun setTlMetaTop(v: Boolean) = edit { it[K.tlMetaTop] = v }
 +    fun setTlMetaAlign(v: TlAlign) = edit { it[K.tlMetaAlign] = v.name }
 +    fun setTlMetaX(v: Int) = edit { it[K.tlMetaX] = v }
@@ -791,6 +901,141 @@ index bb89434..0d130c1 100644
      fun setTransportStyle(v: TransportStyle) = edit { it[K.transportStyle] = v.name }
      fun setCoverSize(v: CoverSize) = edit { it[K.coverSize] = v.name }
      fun setScrubberStyle(v: ScrubberStyle) = edit { it[K.scrubberStyle] = v.name }
+diff --git a/app/src/main/java/com/prism/music/playback/MuffleProcessor.kt b/app/src/main/java/com/prism/music/playback/MuffleProcessor.kt
+new file mode 100644
+index 0000000..215aab1
+--- /dev/null
++++ b/app/src/main/java/com/prism/music/playback/MuffleProcessor.kt
+@@ -0,0 +1,107 @@
++package com.prism.music.playback
++
++import androidx.media3.common.C
++import androidx.media3.common.audio.AudioProcessor
++import androidx.media3.common.audio.BaseAudioProcessor
++import androidx.media3.common.util.UnstableApi
++import java.nio.ByteBuffer
++import kotlin.math.PI
++import kotlin.math.cos
++import kotlin.math.roundToInt
++import kotlin.math.sin
++
++/**
++ * My fork: the Ring Escape player's muffle. While [muffled] is on, the music is low-passed (two 12 dB Butterworth stages, 24 dB per
++ * octave, at [cutoffHz]) as if heard through a wall; the moment it goes off, the sound is fully clear again (8 ms), and it closes
++ * again over [releaseMs]. That is how the reference videos behave: opening is instant, closing eases in over about 80 ms. With
++ * [muffled] off and the filter faded out, the sound passes through untouched.
++ */
++@UnstableApi
++class MuffleProcessor : BaseAudioProcessor() {
++    companion object {
++        @Volatile var muffled = false
++        @Volatile var cutoffHz = 2700f
++        @Volatile var releaseMs = 80
++    }
++
++    private var rate = 48_000
++    private var channels = 2
++    private var float = false
++    private var wet = 0.0
++
++    // One biquad low-pass (RBJ, Q = 1/sqrt2), used twice in a row; its memory per channel and stage.
++    private var b0 = 0.0; private var b1 = 0.0; private var b2 = 0.0; private var a1 = 0.0; private var a2 = 0.0
++    private var designedFor = 0f
++    private var z = Array(2) { DoubleArray(4) }
++
++    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
++        val enc = inputAudioFormat.encoding
++        if (enc != C.ENCODING_PCM_16BIT && enc != C.ENCODING_PCM_FLOAT) return AudioProcessor.AudioFormat.NOT_SET
++        rate = inputAudioFormat.sampleRate
++        channels = inputAudioFormat.channelCount
++        float = enc == C.ENCODING_PCM_FLOAT
++        z = Array(channels) { DoubleArray(4) }
++        designedFor = 0f
++        wet = 0.0
++        return inputAudioFormat
++    }
++
++    private fun design(fc: Double) {
++        val w0 = 2.0 * PI * fc / rate
++        val c = cos(w0)
++        val alpha = sin(w0) / (2.0 * 0.70710678)
++        val a0 = 1.0 + alpha
++        b0 = (1.0 - c) / 2.0 / a0
++        b1 = (1.0 - c) / a0
++        b2 = b0
++        a1 = -2.0 * c / a0
++        a2 = (1.0 - alpha) / a0
++    }
++
++    override fun queueInput(inputBuffer: ByteBuffer) {
++        val bytes = inputBuffer.remaining()
++        if (bytes == 0) return
++        val target = if (muffled) 1.0 else 0.0
++        if (wet == 0.0 && target == 0.0) {
++            for (s in z) java.util.Arrays.fill(s, 0.0)
++            replaceOutputBuffer(bytes).put(inputBuffer).flip()
++            return
++        }
++        val fc = cutoffHz.coerceIn(300f, (rate / 2.2f))
++        if (fc != designedFor) { design(fc.toDouble()); designedFor = fc }
++        val closeStep = 1.0 / (releaseMs.coerceAtLeast(5) / 1000.0 * rate)
++        val openStep = 1.0 / (0.008 * rate)
++        val out = replaceOutputBuffer(bytes)
++        val frameBytes = (if (float) 4 else 2) * channels
++        val frames = bytes / frameBytes
++        for (f in 0 until frames) {
++            wet = if (target > wet) minOf(target, wet + closeStep) else maxOf(target, wet - openStep)
++            for (ch in 0 until channels) {
++                val x = if (float) inputBuffer.float.toDouble() else inputBuffer.short / 32768.0
++                val s = z[ch]
++                // Stage one.
++                val o1 = b0 * x + s[0]
++                s[0] = b1 * x - a1 * o1 + s[1]
++                s[1] = b2 * x - a2 * o1
++                // Stage two.
++                val o2 = b0 * o1 + s[2]
++                s[2] = b1 * o1 - a1 * o2 + s[3]
++                s[3] = b2 * o1 - a2 * o2
++                val y = x * (1.0 - wet) + o2 * wet
++                if (float) out.putFloat(y.toFloat())
++                else out.putShort((y * 32767.0).roundToInt().coerceIn(-32768, 32767).toShort())
++            }
++        }
++        inputBuffer.position(inputBuffer.limit())
++        out.flip()
++    }
++
++    override fun onFlush() {
++        for (s in z) java.util.Arrays.fill(s, 0.0)
++    }
++
++    override fun onReset() {
++        for (s in z) java.util.Arrays.fill(s, 0.0)
++        wet = 0.0
++    }
++}
+diff --git a/app/src/main/java/com/prism/music/playback/PlaybackService.kt b/app/src/main/java/com/prism/music/playback/PlaybackService.kt
+index 1c04fcd..bcbeb8b 100644
+--- a/app/src/main/java/com/prism/music/playback/PlaybackService.kt
++++ b/app/src/main/java/com/prism/music/playback/PlaybackService.kt
+@@ -133,6 +133,8 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
+      */
+     private val transitionFx = TransitionFx(shiftMs = { edges.skippedMs })
+     private val spatial = SpatialAudioProcessor()
++    /** My fork: the Ring Escape player's muffle (a low-pass it switches on and off); passes the sound through untouched otherwise. */
++    private val muffle = MuffleProcessor()
+     /** "Pause when muted" (#157). */
+     private val muteWatch by lazy { MuteWatch(this, player) { c.settings.current.behavior.pauseOnMute } }
+     /** "Pause when face down" (1.8.5): made only while the setting is on ([faceDownSetting]); null otherwise. */
+@@ -243,7 +245,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
+                     // was left out (#210).
+                     .setAudioProcessorChain(
+                         EdgeSilenceProcessor.Chain(
+-                            edges, listOfNotNull(vocals, edges, transitionFx, headphoneEq, spatial, normalizer, mainLevel, mainTap, androidx.media3.exoplayer.audio.TeeAudioProcessor(VisualizerTap)).toTypedArray(),
++                            edges, listOfNotNull(vocals, edges, transitionFx, headphoneEq, spatial, muffle, normalizer, mainLevel, mainTap, androidx.media3.exoplayer.audio.TeeAudioProcessor(VisualizerTap)).toTypedArray(),
+                         )
+                     )
+                     .build()
 diff --git a/app/src/main/java/com/prism/music/playback/PlayerConnection.kt b/app/src/main/java/com/prism/music/playback/PlayerConnection.kt
 index 3f58f07..358ce30 100644
 --- a/app/src/main/java/com/prism/music/playback/PlayerConnection.kt
@@ -2445,7 +2690,7 @@ index 87b6225..6e8fc95 100644
  }
  
 diff --git a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
-index 932a5bc..e95e565 100644
+index 932a5bc..9ca757b 100644
 --- a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 @@ -396,6 +396,35 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
@@ -2502,7 +2747,7 @@ index 932a5bc..e95e565 100644
                  )
                  if (fullBlur > 0f) FullArtworkBlurBackdrop(blurImage, Modifier.graphicsLayer { alpha = fullBlur })
              }
-@@ -1146,6 +1180,17 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1146,6 +1180,21 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
          // next and previous are a swipe away there too. The lyrics' own list is below it and keeps its scrolling.
          val titleSwipe = sideSwipe(panelOpen = !(lyricsOpen && !queueOpen && !statsOpen))
  
@@ -2510,6 +2755,10 @@ index 932a5bc..e95e565 100644
 +            song, lyricsState, artUrl, settings.player.inkLyricsFps, settings.player.inkCoverFps, settings.player.inkTagFps,
 +            settings.player.inkFont, settings.player.inkTextScale, settings.player.inkTag,
 +            settings.player.inkReveal, settings.player.inkRevealMs, settings.player.inkCoverFade, settings.player,
++            onTogglePlay = { pc.togglePlay() }, dismissGesture = dismissGesture,
++            coverSwipe = sideSwipe(false), copyDesc = settings.player.copyDescButton,
++        ) else if (settings.player.ringPlayer) RingPlayerContent(
++            song, lyricsState, artUrl, settings.player, isPlaying,
 +            onTogglePlay = { pc.togglePlay() }, dismissGesture = dismissGesture,
 +            coverSwipe = sideSwipe(false), copyDesc = settings.player.copyDescButton,
 +        ) else if (settings.player.timelinePlayer) TimelinePlayerContent(
@@ -2864,9 +3113,626 @@ index 5bea501..ada1379 100644
                      scaleX = g; scaleY = g
                      transformOrigin = TransformOrigin(if (centred) 0.5f else 0f, 0.5f)
                      this.alpha = alpha * swell
+diff --git a/app/src/main/java/com/prism/music/ui/player/RingPlayer.kt b/app/src/main/java/com/prism/music/ui/player/RingPlayer.kt
+new file mode 100644
+index 0000000..3e62413
+--- /dev/null
++++ b/app/src/main/java/com/prism/music/ui/player/RingPlayer.kt
+@@ -0,0 +1,611 @@
++package com.prism.music.ui.player
++
++import android.graphics.Bitmap
++import androidx.compose.animation.animateColorAsState
++import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.animation.core.tween
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.Image
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.foundation.gestures.detectHorizontalDragGestures
++import androidx.compose.foundation.gestures.detectTapGestures
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.offset
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.statusBarsPadding
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.wrapContentWidth
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.State
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.derivedStateOf
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableLongStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.produceState
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.runtime.withFrameNanos
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.geometry.CornerRadius
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.BlendMode
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.CompositingStrategy
++import androidx.compose.ui.graphics.FilterQuality
++import androidx.compose.ui.graphics.ImageBitmap
++import androidx.compose.ui.graphics.Path
++import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.graphics.StrokeJoin
++import androidx.compose.ui.graphics.TransformOrigin
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.graphics.drawscope.DrawScope
++import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.graphics.drawscope.clipPath
++import androidx.compose.ui.graphics.drawscope.clipRect
++import androidx.compose.ui.graphics.drawscope.rotate
++import androidx.compose.ui.graphics.drawscope.withTransform
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.graphics.lerp
++import androidx.compose.ui.input.pointer.PointerEventPass
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.input.pointer.positionChange
++import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.text.AnnotatedString
++import androidx.compose.ui.text.SpanStyle
++import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.text.buildAnnotatedString
++import androidx.compose.ui.text.drawText
++import androidx.compose.ui.text.font.Font
++import androidx.compose.ui.text.font.FontFamily
++import androidx.compose.ui.text.font.FontStyle
++import androidx.compose.ui.text.font.FontVariation
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.rememberTextMeasurer
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.text.withStyle
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.IntOffset
++import androidx.compose.ui.unit.IntSize
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import com.prism.music.R
++import com.prism.music.data.lyrics.LyricLine
++import com.prism.music.data.model.Song
++import com.prism.music.data.prefs.InkAlign
++import com.prism.music.data.prefs.InkAnchor
++import com.prism.music.data.prefs.InkBigSide
++import com.prism.music.data.prefs.InkCoverStyle
++import com.prism.music.data.prefs.InkFont
++import com.prism.music.data.prefs.InkLabelStyle
++import com.prism.music.data.prefs.InkMotion
++import com.prism.music.data.prefs.InkRecordStyle
++import com.prism.music.data.prefs.InkReveal
++import com.prism.music.data.prefs.InkSpin
++import com.prism.music.data.prefs.InkTone
++import com.prism.music.data.prefs.InkWeight
++import com.prism.music.data.prefs.PlayerPrefs
++import com.prism.music.data.prefs.RingCentre
++import com.prism.music.data.prefs.RingTone
++import com.prism.music.playback.MuffleProcessor
++import com.prism.music.ui.theme.LocalContainer
++import java.util.Random
++import kotlin.math.abs
++import kotlin.math.atan2
++import kotlin.math.cos
++import kotlin.math.exp
++import kotlin.math.hypot
++import kotlin.math.max
++import kotlin.math.min
++import kotlin.math.sin
++import kotlin.math.sqrt
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
++
++private const val TAU = 6.2831855f
++
++/** One spark of the Ring Escape player, in the arena's own units (its radius is 1). */
++private class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int)
++
++/** Where the arena's rings are cleared, per burst and ring: how far off its centre line and how wide, in degrees (stepped, so the edge is jagged). */
++private class Tunnels(bursts: Int, rings: Int) {
++    val off = Array(bursts) { FloatArray(rings) }
++    val hw = Array(bursts) { FloatArray(rings) }
++    init {
++        for (b in 0 until bursts) {
++            val r = java.util.Random(977L * (b + 3))
++            var o = 0f; var w = 46f; var hold = 0
++            for (k in 0 until rings) {
++                if (hold == 0) { o = (o + (r.nextFloat() - 0.5f) * 10f).coerceIn(-26f, 26f); w = (w + (r.nextFloat() - 0.5f) * 14f).coerceIn(24f, 72f); hold = 1 + r.nextInt(3) }
++                hold--
++                off[b][k] = o; hw[b][k] = w
++            }
++        }
++    }
++}
++
++/**
++ * The ball, the arena and what the break-outs did to the rings. Positions are in arena units (the arena's radius is 1, its middle 0,0;
++ * y points down). The ball is a real simulation, in fixed 1/240 s steps: straight lines at constant speed (or with gravity),
++ * reflected off the wall with the chosen bounciness. While [mode] is 0 the ball is trapped; when a burst of the schedule begins,
++ * the ring gives way at the ball's next hit (mode 1: it flies out, the rings in its way go, the music is clear); when the burst
++ * ends it is caught again (mode 2: it returns to the middle, mode 0).
++ */
++private class RingSim {
++    private val rnd = java.util.Random(11)
++    var mode = 0
++    var x = 0f; var y = 0f; var vx = 0f; var vy = 0f
++    var burst = -1
++    val done = BooleanArray(8)
++    val reach = FloatArray(8)
++    val angle = FloatArray(8) { rnd.nextFloat() * 360f }
++    var colorIdx = 0
++    var hitAngle = 0f; var hitAge = 9f
++    var breakAge = 9f
++    var flash = 0f
++    var light = 0.28f
++    var muffled = true
++    private var retAge = 0f; private var retX = 0f; private var retY = 0f
++    val sparks = ArrayList<Spark>()
++    val trail = FloatArray(44)
++    var trailN = 0
++
++    fun resetBall(speed: Float) {
++        x = 0f; y = 0f
++        val a = rnd.nextFloat() * TAU
++        vx = cos(a) * speed; vy = sin(a) * speed
++        mode = 0; trailN = 0
++    }
++
++    /** After a seek or a new schedule: the bursts before [pos] are over (their rings gone), the rest still to come. */
++    fun seek(pos: Float, sch: List<LongArray>, rings: Int, speed: Float) {
++        resetBall(speed)
++        burst = -1; flash = 0f; breakAge = 9f; hitAge = 9f
++        sparks.clear()
++        for (i in 0 until 8) {
++            done[i] = i < sch.size && sch[i][1] <= pos
++            reach[i] = if (done[i]) rings.toFloat() else 0f
++        }
++    }
++
++    private fun spawn(n: Int, ox: Float, oy: Float, sp: Float, color: Int) {
++        for (i in 0 until n) {
++            if (sparks.size >= 320) return
++            val a = rnd.nextFloat() * TAU
++            val s = sp * (0.25f + rnd.nextFloat() * 0.75f)
++            sparks.add(Spark(ox, oy, cos(a) * s, sin(a) * s, 0.5f + rnd.nextFloat() * 0.9f, color))
++        }
++    }
++
++    private fun breakOut(nx: Float, ny: Float, cur: Int, speed: Float, count: Float) {
++        mode = 1; burst = cur; breakAge = 0f; flash = 1f
++        angle[cur] = Math.toDegrees(atan2(ny, nx).toDouble()).toFloat()
++        val sp = hypot(vx, vy)
++        if (sp < speed * 0.8f) { val k = speed * 0.8f / max(sp, 0.001f); vx *= k; vy *= k }
++        spawn((70 * count).toInt(), x, y, 3.2f, colorIdx)
++        colorIdx++
++    }
++
++    private fun endBurst(rings: Int, count: Float) {
++        if (burst in 0..7) { done[burst] = true; reach[burst] = rings.toFloat() }
++        burst = -1
++        mode = 2; retAge = 0f; retX = x; retY = y
++        flash = 0.6f
++        spawn((24 * count).toInt(), x, y, 2f, colorIdx)
++    }
++
++    private fun step(h: Float, speed: Float, bs: Float, p: PlayerPrefs, armed: Boolean, cur: Int) {
++        when (mode) {
++            0 -> {
++                vy += p.ringGravity * 6f * h
++                x += vx * h; y += vy * h
++                val lim = 1f - bs
++                val d = hypot(x, y)
++                if (d >= lim) {
++                    val nx = x / d; val ny = y / d
++                    if (armed) { breakOut(nx, ny, cur, speed, p.ringSparks); return }
++                    x = nx * lim; y = ny * lim
++                    val dot = vx * nx + vy * ny
++                    if (dot > 0f) { vx -= (1f + p.ringBounce) * dot * nx; vy -= (1f + p.ringBounce) * dot * ny }
++                    val sp = hypot(vx, vy)
++                    if (sp < speed * 0.35f) { val k = speed * 0.35f / max(sp, 0.001f); vx *= k; vy *= k }
++                    else if (sp > speed * 1.8f) { val k = speed * 1.8f / sp; vx *= k; vy *= k }
++                    hitAngle = atan2(ny, nx); hitAge = 0f
++                    colorIdx++
++                    spawn((4 * p.ringSparks).toInt(), x, y, 1.4f, colorIdx)
++                }
++            }
++            1 -> {
++                x += vx * h; y += vy * h
++                val dec = exp(-1.1f * h)
++                vx *= dec; vy *= dec
++                val sp = hypot(vx, vy)
++                if (sp < 0.5f) { val k = 0.5f / max(sp, 0.001f); vx *= k; vy *= k }
++            }
++            else -> {
++                retAge += h
++                val t = (retAge / 0.45f).coerceIn(0f, 1f)
++                val e = t * t * (3f - 2f * t)
++                x = retX * (1f - e); y = retY * (1f - e)
++                if (t >= 1f) resetBall(speed)
++            }
++        }
++    }
++
++    fun advance(dt: Float, pos: Float, sch: List<LongArray>, p: PlayerPrefs, rings: Int) {
++        val speed = p.ringBallSpeed * 2f
++        val bs = 0.042f * p.ringBallSize
++        var cur = -1
++        for (i in sch.indices) if (i < 8 && pos >= sch[i][0] - 120f && pos < sch[i][1]) cur = i
++        if (mode == 1 && cur != burst) endBurst(rings, p.ringSparks)
++        val armed = mode == 0 && cur >= 0 && !done[cur]
++        var left = dt
++        while (left > 0f) {
++            val h = min(left, 1f / 240f)
++            left -= h
++            step(h, speed, bs, p, armed, cur)
++        }
++        hitAge += dt; breakAge += dt
++        flash = max(0f, flash - dt * 2.2f)
++        val target = if (mode == 1) 1f else 0.28f
++        light += (target - light) * (1f - exp(-(if (target > light) 14f else 2.6f) * dt))
++        if (mode == 1 && burst in 0..7) reach[burst] = min(rings.toFloat(), breakAge * rings / (p.ringBurst * 0.85f))
++        muffled = mode != 1
++        // The sparks.
++        val it = sparks.iterator()
++        val drag = exp(-2.2f * dt)
++        while (it.hasNext()) {
++            val s = it.next()
++            s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= drag; s.vy *= drag; s.life -= dt
++            if (s.life <= 0f) it.remove()
++        }
++        // The trail: the ball's last positions, newest first.
++        val n = trail.size / 2
++        for (i in n - 1 downTo 1) { trail[2 * i] = trail[2 * i - 2]; trail[2 * i + 1] = trail[2 * i - 1] }
++        trail[0] = x; trail[1] = y
++        if (trailN < n) trailN++
++    }
++}
++
++/**
++ * When the ball breaks out: short bursts in and around the song's best part (never the whole of it). Each burst starts at the
++ * nearest lyric line's start (within 1.5 s), when that is set, and runs [PlayerPrefs.ringBurst] seconds; between them the ball is
++ * trapped again for [PlayerPrefs.ringBurstGap]. Nothing breaks out before the best part or after the last burst.
++ */
++private fun ringSchedule(startMs: Long?, durationMs: Long, lineStarts: List<Long>, p: PlayerPrefs): List<LongArray> {
++    val dur = if (durationMs > 0) durationMs else 200_000L
++    val base = startMs ?: (dur * 0.4f).toLong()
++    val burst = (p.ringBurst * 1000f).toLong()
++    val gap = (p.ringBurstGap * 1000f).toLong()
++    val limit = minOf(base + p.ringWindow * 1000L, dur - 1_500L)
++    val out = ArrayList<LongArray>()
++    var t = base
++    for (i in 0 until p.ringBursts.coerceAtMost(8)) {
++        var s = t
++        if (p.ringSnap) lineStarts.minByOrNull { abs(it - s) }?.let { if (abs(it - s) <= 1_500L) s = it }
++        val prevEnd = out.lastOrNull()?.get(1)
++        if (prevEnd != null && s < prevEnd + 800L) s = prevEnd + 800L
++        val e = s + burst
++        if (e > limit) break
++        out.add(longArrayOf(s, e))
++        t = e + gap
++    }
++    if (out.isEmpty() && dur > burst + 3_000L) { val s = maxOf(0L, minOf(base, dur - burst - 2_000L)); out.add(longArrayOf(s, s + burst)) }
++    return out
++}
++
++private val BALL_COLORS = intArrayOf(0xFFFFD84D.toInt(), 0xFF4DE3FF.toInt(), 0xFFFF4DD2.toInt(), 0xFF5CFF7A.toInt(), 0xFFFF9A3D.toInt(), 0xFFFF4D4D.toInt(), 0xFF6C7BFF.toInt())
++
++/**
++ * The Ring Escape player. A ball bounces inside a circle at the middle of a field of hairline rings; the music is muffled
++ * ([MuffleProcessor]) while it is trapped, and goes clear the moment it breaks out, which happens in short bursts around the
++ * song's best part (see [ringSchedule]). While it is out, the rings in its way vanish and the number of rings left falls.
++ */
++@Composable
++internal fun RingPlayerContent(
++    song: Song,
++    lyricsState: LyricsState,
++    artUrl: String?,
++    look: PlayerPrefs,
++    playing: Boolean,
++    onTogglePlay: () -> Unit,
++    dismissGesture: Modifier,
++    coverSwipe: Modifier,
++    copyDesc: Boolean,
++) {
++    val c = LocalContainer.current
++    val pc = c.player
++    val context = LocalContext.current
++    val copyScope = androidx.compose.runtime.rememberCoroutineScope()
++    val countNow by pc.countdown.collectAsState()
++    val best by c.bestParts.current.collectAsState()
++    val bestStart = best?.takeIf { it.songId == song.id }?.startMs
++    val built = remember(lyricsState.lines, look.inkPace, look.inkNudge) { timelineWords(lyricsState.lines, look.inkPace, look.inkNudge, 650) }
++    val words = built.first
++    val lines = built.second
++    val lineStarts = remember(lyricsState.lines) { lyricsState.lines.filter { !it.isGap && it.text.isNotBlank() && it.timeMs >= 0 }.map { it.timeMs } }
++    val duration = song.durationSec * 1000L
++    val schedule = remember(bestStart, duration, lineStarts, look.ringWindow, look.ringBurst, look.ringBurstGap, look.ringBursts, look.ringSnap) {
++        ringSchedule(bestStart, duration, lineStarts, look)
++    }
++    val nRings = look.ringCount
++    val tunnels = remember(nRings) { Tunnels(8, nRings) }
++    val sim = remember { RingSim() }
++    val tick = remember { mutableIntStateOf(0) }
++    val posNow = remember { mutableFloatStateOf(0f) }
++    val playingNow by androidx.compose.runtime.rememberUpdatedState(playing)
++    val lookNow by androidx.compose.runtime.rememberUpdatedState(look)
++    val schedNow by androidx.compose.runtime.rememberUpdatedState(schedule)
++    val ringsNow by androidx.compose.runtime.rememberUpdatedState(nRings)
++    var controls by remember { mutableStateOf(false) }
++    LaunchedEffect(Unit) {
++        val clock = SmoothClock()
++        var lastN = -1L
++        var lastPos = -1f
++        var lastSch: List<LongArray>? = null
++        while (true) withFrameNanos { n ->
++            val dt = if (lastN < 0) 0f else ((n - lastN) / 1e9f).coerceIn(0f, 0.05f)
++            lastN = n
++            val p = lookNow
++            val pos = clock.frame(n, pc.lyricPosition, playingNow)
++            val sch = schedNow
++            if (sch !== lastSch || abs(pos - lastPos) > 500f) { sim.seek(pos, sch, ringsNow, p.ringBallSpeed * 2f); lastSch = sch }
++            lastPos = pos
++            if (playingNow) sim.advance(dt, pos, sch, p, ringsNow)
++            // The music: muffled while the ball is trapped.
++            MuffleProcessor.cutoffHz = p.ringCutoff.toFloat()
++            MuffleProcessor.releaseMs = p.ringRelease
++            MuffleProcessor.muffled = p.ringMuffle && sim.muffled
++            posNow.floatValue = pos
++            tick.intValue++
++        }
++    }
++    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { MuffleProcessor.muffled = false } }
++    val mesh = rememberArtworkMesh(artUrl)
++    val dom = mesh?.colors?.firstOrNull()
++    val tone = when (look.ringTone) {
++        RingTone.COVER -> if (dom != null) Color(dom.r, dom.g, dom.b) else Color(0xFF7F8FB8)
++        RingTone.WHITE -> Color(0xFFE9EEFF)
++        RingTone.RED -> Color(0xFFFF5A4D)
++        RingTone.GOLD -> Color(0xFFFFC857)
++        RingTone.BLUE -> Color(0xFF7FB2FF)
++    }
++    val ringCol by animateColorAsState(lerp(tone, Color.White, 0.55f), tween(900), label = "ring")
++    val bloomCol by animateColorAsState(lerp(tone, Color.White, 0.82f), tween(900), label = "bloom")
++    val bgCol by animateColorAsState(Color(tone.red * 0.09f, tone.green * 0.09f, tone.blue * 0.10f), tween(900), label = "bg")
++    val cur by remember(lines, words) {
++        derivedStateOf {
++            val pos = posNow.floatValue
++            var li = 0
++            for (i in lines.indices) { if (lines[i].start <= pos) li = i else break }
++            var n = 0
++            val l = lines.getOrNull(li)
++            if (l != null) { var j = l.first; while (j < l.first + l.count && words[j].s <= pos) { n++; j++ } }
++            li * 1000 + n
++        }
++    }
++    val measurer = rememberTextMeasurer()
++    val textCache = remember { HashMap<String, TextLayoutResult>() }
++    BoxWithConstraints(
++        Modifier.fillMaxSize().background(bgCol)
++            .then(if (look.inkCtl) Modifier.twoFingerTap { _ -> controls = !controls } else Modifier)
++            .then(dismissGesture)
++            .pointerInput(Unit) { detectTapGestures(onTap = { onTogglePlay() }) },
++    ) {
++        val w = maxWidth
++        val h = maxHeight
++        val arenaR = w * look.ringArena / 2f
++        Canvas(Modifier.fillMaxSize()) {
++            tick.intValue
++            val wPx = size.width
++            val hPx = size.height
++            val cx = wPx / 2f
++            val cy = hPx * 0.40f
++            val center = Offset(cx, cy)
++            val r = wPx * look.ringArena / 2f
++            val light = sim.light
++            val secs = posNow.floatValue / 1000f
++            // The glow behind the rings: dim while trapped, a bloom when out.
++            if (look.ringBloom > 0f) {
++                val a = (light * 0.9f * look.ringBloom).coerceIn(0f, 1f)
++                drawCircle(
++                    Brush.radialGradient(listOf(bloomCol.copy(alpha = a), bloomCol.copy(alpha = a * 0.35f), Color.Transparent), center = center, radius = r * 3.4f),
++                    radius = r * 3.4f, center = center,
++                )
++            }
++            // The rings, each an arc that skips where a burst has cleared it.
++            val maxR = hypot(wPx, hPx) / 2f * 1.05f
++            val first = r * 1.07f
++            val sp = (maxR - first) / nRings
++            val sw = 1.1.dp.toPx()
++            val rot = look.ringSpin * secs
++            val baseA = 0.30f + 0.55f * light
++            val iv = FloatArray(40)
++            for (k in 0 until nRings) {
++                var n = 0
++                for (b in 0 until 8) {
++                    if (sim.reach[b] > k) {
++                        val cc = sim.angle[b] + tunnels.off[b][k] + rot
++                        val hw = tunnels.hw[b][k]
++                        val s = ((cc - hw) % 360f + 360f) % 360f
++                        val e = s + 2f * hw
++                        if (e > 360f) { iv[n++] = s; iv[n++] = 360f; iv[n++] = 0f; iv[n++] = e - 360f } else { iv[n++] = s; iv[n++] = e }
++                    }
++                }
++                val rad = first + k * sp
++                val col = ringCol.copy(alpha = (baseA * (0.75f + 0.25f * sin(k * 0.9f + secs * 0.8f))).coerceIn(0f, 1f))
++                if (n == 0) { drawCircle(col, rad, center, style = Stroke(sw)); continue }
++                // Sort the pairs by start, merge them, and draw what is left between.
++                var i = 2
++                while (i < n) {
++                    val s0 = iv[i]; val e0 = iv[i + 1]
++                    var j = i - 2
++                    while (j >= 0 && iv[j] > s0) { iv[j + 2] = iv[j]; iv[j + 3] = iv[j + 1]; j -= 2 }
++                    iv[j + 2] = s0; iv[j + 3] = e0
++                    i += 2
++                }
++                var cursor = 0f
++                val tl = Offset(cx - rad, cy - rad)
++                val sz = Size(2f * rad, 2f * rad)
++                var q = 0
++                while (q < n) {
++                    if (iv[q] > cursor) drawArc(col, cursor, iv[q] - cursor, false, tl, sz, style = Stroke(sw))
++                    if (iv[q + 1] > cursor) cursor = iv[q + 1]
++                    q += 2
++                }
++                if (cursor < 360f) drawArc(col, cursor, 360f - cursor, false, tl, sz, style = Stroke(sw))
++            }
++            // The arena and its wall.
++            drawCircle(Color(0xFF05070D), r, center)
++            val wallA = (0.18f + 0.5f * sim.flash + 0.3f * light).coerceIn(0f, 1f)
++            drawCircle(Color.White.copy(alpha = wallA), r, center, style = Stroke(1.6.dp.toPx()))
++            if (sim.hitAge < 0.35f) {
++                val a = 1f - sim.hitAge / 0.35f
++                val hd = Math.toDegrees(sim.hitAngle.toDouble()).toFloat()
++                drawArc(Color.White.copy(alpha = a * 0.9f), hd - 22f, 44f, false, Offset(cx - r, cy - r), Size(2f * r, 2f * r), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
++            }
++            if (sim.breakAge < 0.7f) {
++                val u = sim.breakAge / 0.7f
++                drawCircle(Color.White.copy(alpha = (1f - u) * 0.8f), r * (1f + 1.4f * u), center, style = Stroke(2.dp.toPx() * (1f - u) + 1f))
++            }
++            // Cracks grow in the wall in the last three seconds before a burst.
++            var nextStart = -1f
++            for (i in schedule.indices) if (i < 8 && !sim.done[i] && schedule[i][0] > posNow.floatValue) { nextStart = schedule[i][0].toFloat(); break }
++            if (sim.mode == 0 && nextStart > 0f) {
++                val tension = (1f - (nextStart - posNow.floatValue) / 3000f).coerceIn(0f, 1f)
++                val cracks = (tension * 6f).toInt()
++                for (j in 0 until cracks) {
++                    val a = Math.toRadians((j * 137.5 + 20.0)).toFloat()
++                    var px0 = cx + cos(a) * r * 0.96f
++                    var py0 = cy + sin(a) * r * 0.96f
++                    for (sgm in 1..3) {
++                        val rr = r * (0.96f + 0.035f * sgm)
++                        val aa = a + sin(j * 3f + sgm * 1.7f) * 0.05f
++                        val px1 = cx + cos(aa) * rr
++                        val py1 = cy + sin(aa) * rr
++                        drawLine(Color.White.copy(alpha = 0.3f + 0.6f * tension), Offset(px0, py0), Offset(px1, py1), strokeWidth = 1.4.dp.toPx())
++                        px0 = px1; py0 = py1
++                    }
++                }
++            }
++            // The centre.
++            val centreText = when (look.ringCentre) {
++                RingCentre.RINGS -> {
++                    val per = look.ringTotal / (look.ringBursts + 1f)
++                    var gone = 0f
++                    for (b in 0 until 8) gone += sim.reach[b] / nRings * per
++                    max(1, (look.ringTotal - gone).toInt()).toString()
++                }
++                RingCentre.TIME -> {
++                    val left = ((duration - posNow.floatValue) / 1000f).toInt().coerceAtLeast(0)
++                    "${left / 60}:${(left % 60).toString().padStart(2, '0')}"
++                }
++                RingCentre.NOTHING -> ""
++            }
++            if (centreText.isNotEmpty()) {
++                if (textCache.size > 300) textCache.clear()
++                val lay = textCache.getOrPut(centreText) {
++                    measurer.measure(centreText, TextStyle(fontSize = (r * 0.54f).toSp(), fontWeight = FontWeight.Bold, color = Color.White))
++                }
++                drawText(lay, topLeft = Offset(cx - lay.size.width / 2f, cy - lay.size.height / 2f))
++            }
++            // The ball and its trail.
++            val ballR = 0.042f * look.ringBallSize * r
++            val ballCol = Color(BALL_COLORS[sim.colorIdx % BALL_COLORS.size])
++            if (look.ringTrail > 0f) {
++                for (i in 1 until sim.trailN) {
++                    val f = 1f - i / sim.trailN.toFloat()
++                    drawLine(
++                        ballCol.copy(alpha = f * 0.7f),
++                        Offset(cx + sim.trail[2 * i - 2] * r, cy + sim.trail[2 * i - 1] * r),
++                        Offset(cx + sim.trail[2 * i] * r, cy + sim.trail[2 * i + 1] * r),
++                        strokeWidth = ballR * 1.5f * f * look.ringTrail, cap = StrokeCap.Round,
++                    )
++                }
++            }
++            val bp = Offset(cx + sim.x * r, cy + sim.y * r)
++            drawCircle(ballCol.copy(alpha = 0.35f), ballR * 2.3f, bp)
++            drawCircle(ballCol, ballR, bp)
++            drawCircle(Color.White, ballR * 0.45f, bp)
++            for (s in sim.sparks) drawCircle(Color(s.color).copy(alpha = (s.life).coerceIn(0f, 1f)), 1.5.dp.toPx(), Offset(cx + s.x * r, cy + s.y * r))
++        }
++        // Swiping on the arena changes the song, as on the cover in the other players.
++        Box(Modifier.offset(w / 2f - arenaR, h * 0.40f - arenaR).size(arenaR * 2f).then(coverSwipe))
++        if (look.ringLyrics) {
++            val li = cur / 1000
++            val sung = cur % 1000
++            val line = lines.getOrNull(li)
++            if (line != null) {
++                val text = buildAnnotatedString {
++                    for (j in 0 until line.count) {
++                        if (j > 0) append(' ')
++                        withStyle(SpanStyle(color = Color.White.copy(alpha = if (j < sung) 1f else 0.45f))) { append(words[line.first + j].text) }
++                    }
++                }
++                Text(
++                    text, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
++                    fontSize = with(LocalDensity.current) { (w * 0.058f * look.ringLyricsSize).toSp() },
++                    modifier = Modifier.offset(y = h * 0.40f + arenaR + h * 0.07f + look.ringLyricsY.dp).fillMaxWidth().padding(horizontal = w * 0.08f),
++                )
++            }
++        }
++        if (look.ringShowTitle) {
++            Text(
++                "${song.title} · ${song.artists.joinToString(", ") { it.name }}", color = Color.White.copy(alpha = 0.6f), maxLines = 1, textAlign = TextAlign.Center,
++                fontSize = with(LocalDensity.current) { (w * 0.036f).toSp() },
++                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = w * 0.08f, vertical = h * 0.05f),
++            )
++        }
++        if (copyDesc) {
++            Text(
++                "Copy description", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp,
++                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).pointerInput(song.id, lyricsState.lines) {
++                    detectTapGestures(onTap = {
++                        val ls = lyricsState.lines
++                        android.widget.Toast.makeText(context, "Getting the lyrics…", android.widget.Toast.LENGTH_SHORT).show()
++                        copyScope.launch {
++                            val bestMs = c.bestParts.current.value?.takeIf { it.songId == song.id }?.startMs
++                            val text = DescriptionBuilder.forSong(c, song, ls, bestMs)
++                            if (text == null) android.widget.Toast.makeText(context, "No lyrics found for this song", android.widget.Toast.LENGTH_SHORT).show()
++                            else {
++                                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
++                                cm.setPrimaryClip(android.content.ClipData.newPlainText("description", text))
++                                android.widget.Toast.makeText(context, "Copied", android.widget.Toast.LENGTH_SHORT).show()
++                            }
++                        }
++                    })
++                },
++            )
++        }
++        if (countNow > 0) Text(
++            countNow.toString(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 150.sp,
++            textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center),
++        )
++        if (controls && look.inkCtl) InkControls(look, playing, w, Modifier.align(Alignment.BottomCenter), ink = Color.White, paper = Color(0xFF0E0E10))
++    }
++}
 diff --git a/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt b/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt
 new file mode 100644
-index 0000000..24c5de3
+index 0000000..6e8702e
 --- /dev/null
 +++ b/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt
 @@ -0,0 +1,487 @@
@@ -2995,12 +3861,12 @@ index 0000000..24c5de3
 +import com.prism.music.data.prefs.TlAnim
 +
 +/** One sung word of the Timeline player: [s] to [e] is when it is sung, [be] where its block ends, [line] the line it belongs to. */
-+private class TlWord(val text: String, val s: Long, val e: Long, val be: Long, val line: Int)
++internal class TlWord(val text: String, val s: Long, val e: Long, val be: Long, val line: Int)
 +
 +private class TlRaw(val text: String, val s: Long, val e: Long, val line: Int)
 +
 +/** A line as the Timeline player shows it under the lane: when it starts, and where its first word is in the word list. */
-+private class TlLine(val start: Long, val first: Int, val count: Int)
++internal class TlLine(val start: Long, val first: Int, val count: Int)
 +
 +/**
 + * A playhead that moves on every frame. The player reports its position in steps (the audio clock is read in chunks, 20 to
@@ -3008,7 +3874,7 @@ index 0000000..24c5de3
 + * a constant pace; the player's position only fixes where it is: a reading is never behind the clock (the freshest reading is
 + * the true one), a seek or a pause puts it right on the reading, and it eases back 10 ms a second to follow a slower audio clock.
 + */
-+private class SmoothClock {
++internal class SmoothClock {
 +    private var offset = 0.0
 +    private var ready = false
 +    private var lastT = 0.0
@@ -3034,7 +3900,7 @@ index 0000000..24c5de3
 + * moves every word earlier or later. A word never runs on past the start of the next one, even across lines, so blocks can't
 + * overlap; its block is at most [maxBlock] long (what is held after that is drawn as a held note).
 + */
-+private fun timelineWords(lines: List<LyricLine>, pace: Int, nudge: Int, maxBlock: Int): Pair<List<TlWord>, List<TlLine>> {
++internal fun timelineWords(lines: List<LyricLine>, pace: Int, nudge: Int, maxBlock: Int): Pair<List<TlWord>, List<TlLine>> {
 +    val real = lines.filter { !it.isGap && it.text.isNotBlank() }
 +    val raw = ArrayList<TlRaw>()
 +    val out = ArrayList<TlLine>()
@@ -3525,7 +4391,7 @@ index 767c605..f426827 100644
                              Spot(PlayerPart.SHUFFLE_REPEAT) { Icon(PrismIcons.Repeat, null, Modifier.size(16.dp), tint = Ink) }
                          }
 diff --git a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
-index 004c82b..cb0aec6 100644
+index 004c82b..b942732 100644
 --- a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 +++ b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 @@ -172,11 +172,33 @@ internal fun PlayerLayoutRows() {
@@ -3567,7 +4433,7 @@ index 004c82b..cb0aec6 100644
          PlayerBackground.GRADIENT -> SliderRow(
              tr(R.string.gradient_depth), s.view.gradientDepth, 0f..1f, ::percent, info = tr(R.string.gradient_depth_info), changed = ch("player_gradient_depth"),
          ) { prefs.setGradientDepth(it) }
-@@ -292,6 +314,158 @@ internal fun PlayerCoverRows() {
+@@ -292,6 +314,185 @@ internal fun PlayerCoverRows() {
      SliderRow(
          tr(R.string.cover_corners), s.player.artCorners.toFloat(), 0f..32f, { artCornerWords(it.roundToInt()) }, steps = 7, changed = ch("player_art_corners"),
      ) { prefs.setPlayerArtCorners(it.roundToInt()) }
@@ -3710,6 +4576,33 @@ index 004c82b..cb0aec6 100644
 +    SliderRow("Timeline: size of the cover", s.player.tlCoverSize, 0.6f..3f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlCoverSize(it) }
 +    SliderRow("Timeline: speed of words in lines timed only as a whole", s.player.tlPace.toFloat(), 40f..160f, { "${it.roundToInt()} ms per letter" }) { prefs.setTlPace(it.roundToInt()) }
 +    SliderRow("Timeline: words earlier / later", s.player.tlNudge.toFloat(), -1500f..1500f, { "${it.roundToInt()} ms" }, info = "Moves every block. Negative shows the words earlier.") { prefs.setTlNudge(it.roundToInt()) }
++    InkSettingsHeader("Ring Escape player")
++    SwitchRow("Ring Escape player", s.player.ringPlayer, info = "A ball bounces in a circle inside a field of rings. The music is muffled while the ball is trapped and goes clear the moment it breaks out, in short bursts around the best part of the song. Turning it on turns the other themes off.") { prefs.setRingPlayer(it) }
++    SwitchRow("Ring Escape: muffle the music while the ball is trapped", s.player.ringMuffle, info = "Only while this player is open.") { prefs.setRingMuffle(it) }
++    SliderRow("Ring Escape: muffle cutoff", s.player.ringCutoff.toFloat(), 800f..6000f, { "${it.roundToInt()} Hz" }, info = "Sound above this is cut. Lower is more muffled.") { prefs.setRingCutoff(it.roundToInt()) }
++    SliderRow("Ring Escape: how fast the muffle closes in", s.player.ringRelease.toFloat(), 20f..400f, { "${it.roundToInt()} ms" }, info = "Clear sound always returns at once.") { prefs.setRingRelease(it.roundToInt()) }
++    SliderRow("Ring Escape: length of the best-part window", s.player.ringWindow.toFloat(), 8f..60f, { "${it.roundToInt()} s" }, info = "Break-outs happen only from the start of the best part to this far on, never before it.") { prefs.setRingWindow(it.roundToInt()) }
++    SliderRow("Ring Escape: number of break-outs", s.player.ringBursts.toFloat(), 1f..8f, { "${it.roundToInt()}" }) { prefs.setRingBursts(it.roundToInt()) }
++    SliderRow("Ring Escape: how long each break-out lasts", s.player.ringBurst, 1.5f..10f, { "${"%.1f".format(it)} s" }) { prefs.setRingBurst(it) }
++    SliderRow("Ring Escape: trapped time between break-outs", s.player.ringBurstGap, 0.5f..8f, { "${"%.1f".format(it)} s" }) { prefs.setRingBurstGap(it) }
++    SwitchRow("Ring Escape: start each break-out on a lyric line", s.player.ringSnap) { prefs.setRingSnap(it) }
++    SliderRow("Ring Escape: ball speed", s.player.ringBallSpeed, 1.5f..8f, { "${"%.1f".format(it)} circles per second" }) { prefs.setRingBallSpeed(it) }
++    SliderRow("Ring Escape: bounciness", s.player.ringBounce, 0.8f..1.1f, { "${(it * 100).roundToInt()}%" }, info = "100% loses no speed at a bounce.") { prefs.setRingBounce(it) }
++    SliderRow("Ring Escape: gravity", s.player.ringGravity, 0f..3f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingGravity(it) }
++    SliderRow("Ring Escape: size of the ball", s.player.ringBallSize, 0.5f..2.5f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingBallSize(it) }
++    SliderRow("Ring Escape: length of the ball trail", s.player.ringTrail, 0f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingTrail(it) }
++    SliderRow("Ring Escape: size of the circle", s.player.ringArena, 0.3f..0.7f, { "${(it * 100).roundToInt()}%" }, info = "As a share of the screen width.") { prefs.setRingArena(it) }
++    SliderRow("Ring Escape: rings drawn", s.player.ringCount.toFloat(), 60f..500f, { "${it.roundToInt()}" }, info = "More rings look finer but draw slower.") { prefs.setRingCount(it.roundToInt()) }
++    SliderRow("Ring Escape: rings counted from", s.player.ringTotal.toFloat(), 100f..5000f, { "${it.roundToInt()}" }) { prefs.setRingTotal(it.roundToInt()) }
++    PickListRow("Ring Escape: ring colour", com.prism.music.data.prefs.RingTone.entries, s.player.ringTone, { it.label }) { prefs.setRingTone(it) }
++    SliderRow("Ring Escape: glow when the ball is out", s.player.ringBloom, 0f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingBloom(it) }
++    SliderRow("Ring Escape: sparks", s.player.ringSparks, 0f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingSparks(it) }
++    SliderRow("Ring Escape: turning speed of the rings", s.player.ringSpin, 0f..30f, { "${it.roundToInt()}° per second" }) { prefs.setRingSpin(it) }
++    PickListRow("Ring Escape: the middle of the circle", com.prism.music.data.prefs.RingCentre.entries, s.player.ringCentre, { it.label }) { prefs.setRingCentre(it) }
++    SwitchRow("Ring Escape: show the lyric line", s.player.ringLyrics) { prefs.setRingLyrics(it) }
++    SliderRow("Ring Escape: lyric line up / down", s.player.ringLyricsY.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setRingLyricsY(it.roundToInt()) }
++    SliderRow("Ring Escape: size of the lyric line", s.player.ringLyricsSize, 0.6f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingLyricsSize(it) }
++    SwitchRow("Ring Escape: show the song name", s.player.ringShowTitle) { prefs.setRingShowTitle(it) }
 +    InkSettingsHeader("Phone-shaped player on wide screens")
 +    SwitchRow("Phone-shaped player (9:16) when the screen is wide", s.player.phoneFrame, info = "On a tablet held on its side, the full-screen player is drawn in a phone-shaped 9:16 area in the middle, with the phone layout, so a screen recording is a phone video.") { prefs.setPhoneFrame(it) }
 +    PickListRow("Phone-shaped player: the empty sides", com.prism.music.data.prefs.PhoneSide.entries, s.player.phoneFrameSide, { it.label }) { prefs.setPhoneFrameSide(it) }
@@ -3726,7 +4619,7 @@ index 004c82b..cb0aec6 100644
      // The player cover's shape has its one home here (plan §2.6).
      PickCardsRow(
          tr(R.string.settings_player_cover_shape), CoverShape.entries, s.shapes.player, { it.label }, changed = ch("cover_shape_player"), columns = 3,
-@@ -856,3 +1030,12 @@ val playerIndex: List<SettingEntry> by lazy {
+@@ -856,3 +1057,12 @@ val playerIndex: List<SettingEntry> by lazy {
          )
      }
  }
