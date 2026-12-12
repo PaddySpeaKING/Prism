@@ -31,7 +31,7 @@ index b028c48..719c991 100644
          /** When NetEase and KuGou started returning word-by-word lyrics (Oct 2026). */
          const val WORDS_SINCE = 1_791_080_000_000L
 diff --git a/app/src/main/java/com/prism/music/data/prefs/Settings.kt b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
-index bb89434..b481fa1 100644
+index bb89434..0d130c1 100644
 --- a/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 +++ b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 @@ -222,7 +222,7 @@ val LyricsStyle.motion: LyricsMotion get() = when (this) {
@@ -43,7 +43,7 @@ index bb89434..b481fa1 100644
  }
  
  /** Whether a Style moves lines timed only as a whole word by word (Karaoke, Bold card and Typewriter did). */
-@@ -684,8 +684,234 @@ data class PlayerPrefs(
+@@ -684,8 +684,252 @@ data class PlayerPrefs(
      val navBand: Boolean = true,
      /** #591 (1.8.8.5): the Vinyl layout's tonearm as it was, or with its head bent in toward the spindle as on a real turntable. */
      val tonearm: TonearmStyle = TonearmStyle.CLASSIC,
@@ -186,6 +186,15 @@ index bb89434..b481fa1 100644
 +    val tlFadeEdges: Boolean = true,
 +    val tlNudge: Int = 0,
 +    val tlMaxBlock: Int = 650,
++    val tlAnim: TlAnim = TlAnim.NONE,
++    val tlAnimAmount: Float = 1f,
++    val tlTag: Boolean = true,
++    val tlMetaTop: Boolean = true,
++    val tlMetaAlign: TlAlign = TlAlign.LEFT,
++    val tlMetaX: Int = 0,
++    val tlMetaY: Int = 0,
++    val tlMetaSize: Float = 1f,
++    val tlShowArtist: Boolean = true,
 +    val tlTail: TlMark = TlMark.WAVE,
 +    val tlRest: TlMark = TlMark.DOTS,
 +    val tlRestMin: Int = 1200,
@@ -256,6 +265,15 @@ index bb89434..b481fa1 100644
 +/** My fork: how a word's block fills as the word is sung. */
 +enum class TlFill(val label: String) { SWEEP("Fills along the word as it is sung"), WHOLE("Fills all at once when the word starts"), NONE("Does not fill") }
 +
++/** My fork: which side the Timeline player's cover and song sit on. */
++enum class TlAlign(val label: String) { LEFT("Left"), CENTER("Middle"), RIGHT("Right") }
++
++/** My fork: the movement the Timeline player adds to its blocks. */
++enum class TlAnim(val label: String) {
++    NONE("None"), BUMP("Bump: the block being sung swells"), LIFT("Wave lift: blocks near the playhead rise"), GROW("Grow in: blocks grow as they come in"),
++    RIPPLE("Ripple: a ring spreads from the playhead on each word"), GLOW("Glow: the playhead and the word being sung glow"),
++}
++
 +/** My fork: what the Timeline player draws for a held note (after its block) and for a stretch with only music. */
 +enum class TlMark(val label: String) { WAVE("Wavy line"), LINE("Straight line"), DOTS("Glowing dots"), NONE("Nothing") }
 +
@@ -278,7 +296,7 @@ index bb89434..b481fa1 100644
  /** #591: the Vinyl layout's tonearm. */
  enum class TonearmStyle(val label: String) { CLASSIC(tr(R.string.tonearm_classic)), TURNTABLE(tr(R.string.tonearm_turntable)) }
  /**
-@@ -964,7 +1190,7 @@ enum class PlayerPart(val label: String) {
+@@ -964,7 +1208,7 @@ enum class PlayerPart(val label: String) {
      HANDLE(tr(R.string.handle_at_the_top)), FROM_ALBUM(tr(R.string.from_the_album)), COVER(tr(R.string.cover)),
      TITLE(tr(R.string.title)), ARTIST(tr(R.string.artist)), LIKE(tr(R.string.widget_like)), MENU(tr(R.string.song_menu)),
      LYRIC_LINE(tr(R.string.current_lyric)), PROGRESS(tr(R.string.progress_bar)), TIMES(tr(R.string.times)),
@@ -287,7 +305,7 @@ index bb89434..b481fa1 100644
      /** Shown only while Crossfade is on (Settings → Sound): the mark where the next song comes in, and the covers blending. */
      CROSSFADE_MARK(tr(R.string.crossfade_mark)), BLEND_COVERS(tr(R.string.cover_and_title_blend_too)),
      SHUFFLE_REPEAT(tr(R.string.shuffle_repeat)), VOLUME(tr(R.string.volume)), BUTTONS(tr(R.string.buttons)),
-@@ -972,7 +1198,7 @@ enum class PlayerPart(val label: String) {
+@@ -972,7 +1216,7 @@ enum class PlayerPart(val label: String) {
  
      companion object {
          /** The parts with no switch of their own before 1.8.0: hidden ones are kept by name in [PlayerParts.hidden]. */
@@ -296,7 +314,7 @@ index bb89434..b481fa1 100644
          /** Only on the player (and in the editor) while Crossfade is on. */
          val CROSSFADE = setOf(CROSSFADE_MARK, BLEND_COVERS)
      }
-@@ -2339,6 +2565,149 @@ class SettingsRepository(
+@@ -2339,6 +2583,158 @@ class SettingsRepository(
          val playerBackground = stringPreferencesKey("player_background")
          val playerBackdropShow = floatPreferencesKey("player_backdrop_show")
          val playerArtCorners = intPreferencesKey("player_art_corners")
@@ -434,6 +452,15 @@ index bb89434..b481fa1 100644
 +        val tlFadeEdges = booleanPreferencesKey("tl_fade_edges")
 +        val tlNudge = intPreferencesKey("tl_nudge")
 +        val tlMaxBlock = intPreferencesKey("tl_max_block")
++        val tlAnim = stringPreferencesKey("tl_anim")
++        val tlAnimAmount = floatPreferencesKey("tl_anim_amount")
++        val tlTag = booleanPreferencesKey("tl_tag")
++        val tlMetaTop = booleanPreferencesKey("tl_meta_top")
++        val tlMetaAlign = stringPreferencesKey("tl_meta_align")
++        val tlMetaX = intPreferencesKey("tl_meta_x")
++        val tlMetaY = intPreferencesKey("tl_meta_y")
++        val tlMetaSize = floatPreferencesKey("tl_meta_size")
++        val tlShowArtist = booleanPreferencesKey("tl_show_artist")
 +        val tlTail = stringPreferencesKey("tl_tail")
 +        val tlRest = stringPreferencesKey("tl_rest")
 +        val tlRestMin = intPreferencesKey("tl_rest_min")
@@ -446,7 +473,7 @@ index bb89434..b481fa1 100644
          val transportStyle = stringPreferencesKey("transport_style")
          val coverSize = stringPreferencesKey("cover_size")
          val scrubberStyle = stringPreferencesKey("scrubber_style")
-@@ -3186,6 +3555,149 @@ class SettingsRepository(
+@@ -3186,6 +3582,158 @@ class SettingsRepository(
                  handle = p[K.playerHandle] ?: d.player.handle,
                  navBand = p[K.playerNavBand] ?: d.player.navBand,
                  tonearm = p.enum(K.vinylTonearmStyle, d.player.tonearm),
@@ -584,6 +611,15 @@ index bb89434..b481fa1 100644
 +                tlFadeEdges = p[K.tlFadeEdges] ?: d.player.tlFadeEdges,
 +                tlNudge = (p[K.tlNudge] ?: d.player.tlNudge).coerceIn(-1500,1500),
 +                tlMaxBlock = (p[K.tlMaxBlock] ?: d.player.tlMaxBlock).coerceIn(200, 3000),
++                tlAnim = p.enum(K.tlAnim, d.player.tlAnim),
++                tlAnimAmount = (p[K.tlAnimAmount] ?: d.player.tlAnimAmount).coerceIn(0.3f, 2f),
++                tlTag = p[K.tlTag] ?: d.player.tlTag,
++                tlMetaTop = p[K.tlMetaTop] ?: d.player.tlMetaTop,
++                tlMetaAlign = p.enum(K.tlMetaAlign, d.player.tlMetaAlign),
++                tlMetaX = (p[K.tlMetaX] ?: d.player.tlMetaX).coerceIn(-400, 400),
++                tlMetaY = (p[K.tlMetaY] ?: d.player.tlMetaY).coerceIn(-400, 400),
++                tlMetaSize = (p[K.tlMetaSize] ?: d.player.tlMetaSize).coerceIn(0.6f, 2f),
++                tlShowArtist = p[K.tlShowArtist] ?: d.player.tlShowArtist,
 +                tlTail = p.enum(K.tlTail, d.player.tlTail),
 +                tlRest = p.enum(K.tlRest, d.player.tlRest),
 +                tlRestMin = (p[K.tlRestMin] ?: d.player.tlRestMin).coerceIn(300, 5000),
@@ -596,7 +632,7 @@ index bb89434..b481fa1 100644
              ),
              tv = TvPrefs(
                  ambientMinutes = (p[K.tvAmbientMinutes] ?: d.tv.ambientMinutes).coerceIn(0, 60),
-@@ -3802,6 +4314,149 @@ class SettingsRepository(
+@@ -3802,6 +4350,158 @@ class SettingsRepository(
      fun setPlayerBackground(v: PlayerBackground) = edit { it[K.playerBackground] = v.name }
      fun setPlayerBackdropShow(v: Float) = edit { it[K.playerBackdropShow] = v }
      fun setPlayerArtCorners(v: Int) = edit { it[K.playerArtCorners] = v }
@@ -734,6 +770,15 @@ index bb89434..b481fa1 100644
 +    fun setTlFadeEdges(v: Boolean) = edit { it[K.tlFadeEdges] = v }
 +    fun setTlNudge(v: Int) = edit { it[K.tlNudge] = v }
 +    fun setTlMaxBlock(v: Int) = edit { it[K.tlMaxBlock] = v }
++    fun setTlAnim(v: TlAnim) = edit { it[K.tlAnim] = v.name }
++    fun setTlAnimAmount(v: Float) = edit { it[K.tlAnimAmount] = v }
++    fun setTlTag(v: Boolean) = edit { it[K.tlTag] = v }
++    fun setTlMetaTop(v: Boolean) = edit { it[K.tlMetaTop] = v }
++    fun setTlMetaAlign(v: TlAlign) = edit { it[K.tlMetaAlign] = v.name }
++    fun setTlMetaX(v: Int) = edit { it[K.tlMetaX] = v }
++    fun setTlMetaY(v: Int) = edit { it[K.tlMetaY] = v }
++    fun setTlMetaSize(v: Float) = edit { it[K.tlMetaSize] = v }
++    fun setTlShowArtist(v: Boolean) = edit { it[K.tlShowArtist] = v }
 +    fun setTlTail(v: TlMark) = edit { it[K.tlTail] = v.name }
 +    fun setTlRest(v: TlMark) = edit { it[K.tlRest] = v.name }
 +    fun setTlRestMin(v: Int) = edit { it[K.tlRestMin] = v }
@@ -1467,7 +1512,7 @@ index 0000000..c66d79b
 +}
 diff --git a/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt b/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt
 new file mode 100644
-index 0000000..fb1d24d
+index 0000000..75fb7e1
 --- /dev/null
 +++ b/app/src/main/java/com/prism/music/ui/player/InkPlayer.kt
 @@ -0,0 +1,903 @@
@@ -2821,10 +2866,10 @@ index 5bea501..ada1379 100644
                      this.alpha = alpha * swell
 diff --git a/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt b/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt
 new file mode 100644
-index 0000000..1073e37
+index 0000000..24c5de3
 --- /dev/null
 +++ b/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt
-@@ -0,0 +1,414 @@
+@@ -0,0 +1,487 @@
 +package com.prism.music.ui.player
 +
 +import kotlinx.coroutines.launch
@@ -2947,6 +2992,7 @@ index 0000000..1073e37
 +import kotlinx.coroutines.withContext
 +import androidx.compose.ui.graphics.Brush
 +import com.prism.music.data.prefs.TlMark
++import com.prism.music.data.prefs.TlAnim
 +
 +/** One sung word of the Timeline player: [s] to [e] is when it is sung, [be] where its block ends, [line] the line it belongs to. */
 +private class TlWord(val text: String, val s: Long, val e: Long, val be: Long, val line: Int)
@@ -2957,21 +3003,28 @@ index 0000000..1073e37
 +private class TlLine(val start: Long, val first: Int, val count: Int)
 +
 +/**
-+ * A playhead that moves on every frame. The player's own position is read in steps, which made the lane jump; this moves with
-+ * the frame clock instead and is only pulled gently towards the player's position (or put right on it after a seek or a pause).
++ * A playhead that moves on every frame. The player reports its position in steps (the audio clock is read in chunks, 20 to
++ * 100 ms), and following it made the lane move, stop and move. This clock runs on the frame clock instead, so the lane moves at
++ * a constant pace; the player's position only fixes where it is: a reading is never behind the clock (the freshest reading is
++ * the true one), a seek or a pause puts it right on the reading, and it eases back 10 ms a second to follow a slower audio clock.
 + */
 +private class SmoothClock {
-+    private var est = 0f
-+    private var last = -1L
++    private var offset = 0.0
++    private var ready = false
++    private var lastT = 0.0
 +    fun frame(nanos: Long, raw: Long, playing: Boolean): Float {
-+        val dt = if (last < 0) 0f else (nanos - last) / 1_000_000f
-+        last = nanos
-+        val r = raw.toFloat()
-+        if (!playing) { est = r; return est }
-+        est += dt
-+        val err = r - est
-+        est = if (kotlin.math.abs(err) > 250f) r else est + err * 0.06f
-+        return est
++        val t = nanos / 1_000_000.0
++        val cand = raw - t
++        if (!playing || !ready) { offset = cand; ready = true; lastT = t; return raw.toFloat() }
++        val dt = t - lastT
++        lastT = t
++        val est = t + offset
++        offset = when {
++            kotlin.math.abs(raw - est) > 300.0 -> cand
++            cand > offset -> cand
++            else -> offset - 0.01 * dt
++        }
++        return (t + offset).toFloat()
 +    }
 +}
 +
@@ -3069,7 +3122,8 @@ index 0000000..1073e37
 +        val laneTop = h * 0.42f - areaH / 2f + look.tlLaneY.dp
 +        val cache = remember(words, look.tlTextSize, look.tlSpeed, look.tlMinW, look.tlGap, look.tlBlockH, look.tlMaxBlock, w) { HashMap<Int, TextLayoutResult>() }
 +        Canvas(
-+            Modifier.offset(y = laneTop).fillMaxWidth().height(areaH).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
++            Modifier.offset(y = laneTop).fillMaxWidth().height(areaH)
++                .then(if (look.tlFadeEdges) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier),
 +        ) {
 +            val wPx = size.width
 +            val lane = size.height / 2f
@@ -3156,20 +3210,51 @@ index 0000000..1073e37
 +                val tl = Offset(left, top)
 +                val sz = Size(wid, lane)
 +                val cr = CornerRadius(radius, radius)
-+                if (frac > 0f) clipRect(left, top, fillX, top + lane) { drawRoundRect(fg, tl, sz, cr) }
-+                drawRoundRect(fg, tl, sz, cr, style = Stroke(stroke))
-+                val lay = layoutFor(i)
-+                val tx = left + (wid - lay.size.width) / 2f
-+                val ty = top + (lane - lay.size.height) / 2f
-+                // The part of the word the playhead has not reached is drawn in the ink colour, the part it has, on the fill.
-+                clipRect(maxOf(fillX, left), top, left + wid, top + lane) { drawText(lay, color = fg, topLeft = Offset(tx, ty)) }
-+                if (frac > 0f) clipRect(left, top, fillX, top + lane) { drawText(lay, color = bg, topLeft = Offset(tx, ty)) }
++                val cx = left + wid / 2f
++                var sc = 1f
++                var dy = 0f
++                val amt = look.tlAnimAmount
++                val active = pos >= wd.s && pos < wd.be
++                when (look.tlAnim) {
++                    TlAnim.BUMP -> if (active) sc = 1f + 0.12f * amt * kotlin.math.sin(kotlin.math.PI.toFloat() * ((pos - wd.s) / blockMs).coerceIn(0f, 1f))
++                    TlAnim.LIFT -> {
++                        val dn = (cx - px) / (lane * 2.6f)
++                        val bump = kotlin.math.exp(-dn * dn)
++                        dy = -lane * 0.26f * amt * bump
++                        sc = 1f + 0.06f * amt * bump
++                    }
++                    TlAnim.GROW -> {
++                        val e = ((wPx * 1.02f - cx) / (wPx * 0.2f)).coerceIn(0f, 1f)
++                        sc = 1f - (1f - (e * e * (3f - 2f * e))) * 0.5f * amt.coerceAtMost(1.6f)
++                    }
++                    TlAnim.GLOW -> if (active) drawRoundRect(fg.copy(alpha = 0.25f), Offset(left - 4.dp.toPx(), top - 4.dp.toPx()), Size(wid + 8.dp.toPx(), lane + 8.dp.toPx()), CornerRadius(radius + 4.dp.toPx(), radius + 4.dp.toPx()), style = Stroke(8.dp.toPx() * amt))
++                    else -> {}
++                }
++                withTransform({ translate(0f, dy); scale(sc, sc, Offset(cx, cy)) }) {
++                    if (frac > 0f) clipRect(left, top, fillX, top + lane) { drawRoundRect(fg, tl, sz, cr) }
++                    drawRoundRect(fg, tl, sz, cr, style = Stroke(stroke))
++                    val lay = layoutFor(i)
++                    val tx = left + (wid - lay.size.width) / 2f
++                    val ty = top + (lane - lay.size.height) / 2f
++                    // The part of the word the playhead has not reached is drawn in the ink colour, the part it has, on the fill.
++                    clipRect(maxOf(fillX, left), top, left + wid, top + lane) { drawText(lay, color = fg, topLeft = Offset(tx, ty)) }
++                    if (frac > 0f) clipRect(left, top, fillX, top + lane) { drawText(lay, color = bg, topLeft = Offset(tx, ty)) }
++                }
++                // A ring spreads from the playhead for 0.6 s after each word starts.
++                if (look.tlAnim == TlAnim.RIPPLE) {
++                    val age = (pos - wd.s) / 600f
++                    if (age in 0f..1f) drawCircle(fg.copy(alpha = (1f - age) * 0.6f), lane * (0.3f + 1.5f * amt * age), Offset(px, cy), style = Stroke(2.dp.toPx()))
++                }
 +                // A held note goes on after its block as a line; a stretch with only music as the dots (or what is chosen).
 +                if (wd.e - wd.be > 120L) mark(look.tlTail, left + wid, px + (wd.e - pos) * k)
 +                if (i + 1 < words.size && words[i + 1].s - wd.e >= look.tlRestMin) mark(look.tlRest, px + (wd.e - pos) * k, px + (words[i + 1].s - pos) * k)
 +            }
 +            // The next few words' text is measured before they come into view, so no frame has to do it.
 +            for (j in stop until minOf(stop + 3, words.size)) layoutFor(j)
++            if (look.tlAnim == TlAnim.GLOW) {
++                val pulse = 0.22f + 0.1f * kotlin.math.sin(pos / 260f)
++                drawLine(accent.copy(alpha = pulse), Offset(px, top - lane * 0.3f), Offset(px, top + lane * 1.3f), strokeWidth = 14.dp.toPx() * look.tlAnimAmount, cap = StrokeCap.Round)
++            }
 +            if (look.tlPlayhead) drawLine(accent, Offset(px, top - lane * 0.3f), Offset(px, top + lane * 1.3f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
 +            if (look.tlFadeEdges) drawRect(
 +                Brush.horizontalGradient(0f to Color.Transparent, 0.1f to Color.Black, 0.9f to Color.Black, 1f to Color.Transparent),
@@ -3197,8 +3282,28 @@ index 0000000..1073e37
 +        }
 +        if (look.tlShowMeta) {
 +            val tile = w * 0.1f * look.tlCoverSize
++            val top = look.tlMetaTop
++            val align = look.tlMetaAlign
++            val place = when {
++                top && align == com.prism.music.data.prefs.TlAlign.LEFT -> Alignment.TopStart
++                top && align == com.prism.music.data.prefs.TlAlign.CENTER -> Alignment.TopCenter
++                top -> Alignment.TopEnd
++                align == com.prism.music.data.prefs.TlAlign.LEFT -> Alignment.BottomStart
++                align == com.prism.music.data.prefs.TlAlign.CENTER -> Alignment.BottomCenter
++                else -> Alignment.BottomEnd
++            }
++            val arrangement = when (align) {
++                com.prism.music.data.prefs.TlAlign.LEFT -> Arrangement.Start
++                com.prism.music.data.prefs.TlAlign.CENTER -> Arrangement.Center
++                else -> Arrangement.End
++            }
 +            Row(
-+                Modifier.align(Alignment.BottomStart).width(w * 0.62f).padding(start = w * 0.09f, bottom = h * 0.05f).then(coverSwipe),
++                Modifier.align(place).then(if (top) Modifier.statusBarsPadding() else Modifier)
++                    .offset(look.tlMetaX.dp, look.tlMetaY.dp)
++                    .width(if (top || !look.tlTag) w * 0.82f else w * 0.56f)
++                    .padding(horizontal = w * 0.09f, vertical = if (top) h * 0.025f else h * 0.05f)
++                    .then(coverSwipe),
++                horizontalArrangement = arrangement,
 +                verticalAlignment = Alignment.CenterVertically,
 +            ) {
 +                Box(Modifier.size(tile).clip(RoundedCornerShape(tile * 0.16f)).background(fg.copy(alpha = 0.15f))) {
@@ -3206,10 +3311,23 @@ index 0000000..1073e37
 +                }
 +                Spacer(Modifier.width(w * 0.03f))
 +                Column {
-+                    Text(song.title, color = fg.copy(alpha = 0.9f), fontSize = with(LocalDensity.current) { (w * 0.042f).toSp() }, maxLines = 1)
-+                    Text(song.artists.joinToString(", ") { it.name }, color = fg.copy(alpha = 0.6f), fontSize = with(LocalDensity.current) { (w * 0.036f).toSp() }, maxLines = 1)
++                    Text(song.title, color = fg.copy(alpha = 0.9f), fontSize = with(LocalDensity.current) { (w * 0.042f * look.tlMetaSize).toSp() }, maxLines = 1)
++                    if (look.tlShowArtist) Text(song.artists.joinToString(", ") { it.name }, color = fg.copy(alpha = 0.6f), fontSize = with(LocalDensity.current) { (w * 0.036f * look.tlMetaSize).toSp() }, maxLines = 1)
 +                }
 +            }
++        }
++        if (look.tlTag) {
++            // At the bottom right, made smaller if it would run into the song beside it.
++            val density = LocalDensity.current
++            val base = w * 0.032f
++            val availPx = with(density) { (w * (1f - 0.07f - 0.09f - (if (look.tlShowMeta && !look.tlMetaTop) 0.56f else 0f) - 0.02f)).toPx() }
++            val fullPx = measurer.measure("@THECHITTIVERSE", TextStyle(fontSize = with(density) { base.toSp() }, fontWeight = FontWeight.Medium)).size.width
++            val shrink = (availPx / fullPx).coerceIn(0.55f, 1f)
++            Text(
++                "@THECHITTIVERSE", color = fg.copy(alpha = 0.7f), fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false,
++                fontSize = with(density) { (base * shrink).toSp() },
++                modifier = Modifier.align(Alignment.BottomEnd).padding(end = w * 0.07f, bottom = h * 0.055f),
++            )
 +        }
 +        if (copyDesc) {
 +            Text(
@@ -3407,7 +3525,7 @@ index 767c605..f426827 100644
                              Spot(PlayerPart.SHUFFLE_REPEAT) { Icon(PrismIcons.Repeat, null, Modifier.size(16.dp), tint = Ink) }
                          }
 diff --git a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
-index 004c82b..83de2b4 100644
+index 004c82b..cb0aec6 100644
 --- a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 +++ b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 @@ -172,11 +172,33 @@ internal fun PlayerLayoutRows() {
@@ -3449,7 +3567,7 @@ index 004c82b..83de2b4 100644
          PlayerBackground.GRADIENT -> SliderRow(
              tr(R.string.gradient_depth), s.view.gradientDepth, 0f..1f, ::percent, info = tr(R.string.gradient_depth_info), changed = ch("player_gradient_depth"),
          ) { prefs.setGradientDepth(it) }
-@@ -292,6 +314,149 @@ internal fun PlayerCoverRows() {
+@@ -292,6 +314,158 @@ internal fun PlayerCoverRows() {
      SliderRow(
          tr(R.string.cover_corners), s.player.artCorners.toFloat(), 0f..32f, { artCornerWords(it.roundToInt()) }, steps = 7, changed = ch("player_art_corners"),
      ) { prefs.setPlayerArtCorners(it.roundToInt()) }
@@ -3572,6 +3690,9 @@ index 004c82b..83de2b4 100644
 +    PickListRow("Timeline: a held note after its block", com.prism.music.data.prefs.TlMark.entries, s.player.tlTail, { it.label }) { prefs.setTlTail(it) }
 +    PickListRow("Timeline: when only the music plays", com.prism.music.data.prefs.TlMark.entries, s.player.tlRest, { it.label }) { prefs.setTlRest(it) }
 +    SliderRow("Timeline: shortest stretch that counts as music only", s.player.tlRestMin.toFloat(), 300f..5000f, { "${it.roundToInt()} ms" }) { prefs.setTlRestMin(it.roundToInt()) }
++    PickListRow("Timeline: animation", com.prism.music.data.prefs.TlAnim.entries, s.player.tlAnim, { it.label }) { prefs.setTlAnim(it) }
++    SliderRow("Timeline: strength of the animation", s.player.tlAnimAmount, 0.3f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlAnimAmount(it) }
++    SwitchRow("Timeline: show @THECHITTIVERSE", s.player.tlTag, info = "A small tag at the bottom right, made smaller if it would not fit beside the song.") { prefs.setTlTag(it) }
 +    SliderRow("Timeline: playhead left / right", s.player.tlPlayX, 0.1f..0.9f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlPlayX(it) }
 +    SwitchRow("Timeline: show the playhead line", s.player.tlPlayhead) { prefs.setTlPlayhead(it) }
 +    SliderRow("Timeline: lane up / down", s.player.tlLaneY.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setTlLaneY(it.roundToInt()) }
@@ -3580,6 +3701,12 @@ index 004c82b..83de2b4 100644
 +    SwitchRow("Timeline: show the line being sung", s.player.tlShowLine) { prefs.setTlShowLine(it) }
 +    SliderRow("Timeline: size of that line", s.player.tlLineSize, 0.6f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlLineSize(it) }
 +    SwitchRow("Timeline: show the cover and song", s.player.tlShowMeta, info = "Swiping left or right on them changes the song.") { prefs.setTlShowMeta(it) }
++    SwitchRow("Timeline: cover and song at the top", s.player.tlMetaTop, info = "Off puts them at the bottom.") { prefs.setTlMetaTop(it) }
++    PickListRow("Timeline: cover and song: side", com.prism.music.data.prefs.TlAlign.entries, s.player.tlMetaAlign, { it.label }) { prefs.setTlMetaAlign(it) }
++    SliderRow("Timeline: cover and song: left / right", s.player.tlMetaX.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setTlMetaX(it.roundToInt()) }
++    SliderRow("Timeline: cover and song: up / down", s.player.tlMetaY.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setTlMetaY(it.roundToInt()) }
++    SliderRow("Timeline: size of the song name", s.player.tlMetaSize, 0.6f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlMetaSize(it) }
++    SwitchRow("Timeline: show the artist", s.player.tlShowArtist) { prefs.setTlShowArtist(it) }
 +    SliderRow("Timeline: size of the cover", s.player.tlCoverSize, 0.6f..3f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlCoverSize(it) }
 +    SliderRow("Timeline: speed of words in lines timed only as a whole", s.player.tlPace.toFloat(), 40f..160f, { "${it.roundToInt()} ms per letter" }) { prefs.setTlPace(it.roundToInt()) }
 +    SliderRow("Timeline: words earlier / later", s.player.tlNudge.toFloat(), -1500f..1500f, { "${it.roundToInt()} ms" }, info = "Moves every block. Negative shows the words earlier.") { prefs.setTlNudge(it.roundToInt()) }
@@ -3599,7 +3726,7 @@ index 004c82b..83de2b4 100644
      // The player cover's shape has its one home here (plan §2.6).
      PickCardsRow(
          tr(R.string.settings_player_cover_shape), CoverShape.entries, s.shapes.player, { it.label }, changed = ch("cover_shape_player"), columns = 3,
-@@ -856,3 +1021,12 @@ val playerIndex: List<SettingEntry> by lazy {
+@@ -856,3 +1030,12 @@ val playerIndex: List<SettingEntry> by lazy {
          )
      }
  }
