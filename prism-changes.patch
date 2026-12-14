@@ -31,7 +31,7 @@ index b028c48..719c991 100644
          /** When NetEase and KuGou started returning word-by-word lyrics (Oct 2026). */
          const val WORDS_SINCE = 1_791_080_000_000L
 diff --git a/app/src/main/java/com/prism/music/data/prefs/Settings.kt b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
-index bb89434..c1b5fb5 100644
+index bb89434..fa32120 100644
 --- a/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 +++ b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 @@ -222,7 +222,7 @@ val LyricsStyle.motion: LyricsMotion get() = when (this) {
@@ -43,7 +43,7 @@ index bb89434..c1b5fb5 100644
  }
  
  /** Whether a Style moves lines timed only as a whole word by word (Karaoke, Bold card and Typewriter did). */
-@@ -684,8 +684,284 @@ data class PlayerPrefs(
+@@ -684,8 +684,393 @@ data class PlayerPrefs(
      val navBand: Boolean = true,
      /** #591 (1.8.8.5): the Vinyl layout's tonearm as it was, or with its head bent in toward the spindle as on a real turntable. */
      val tonearm: TonearmStyle = TonearmStyle.CLASSIC,
@@ -189,32 +189,6 @@ index bb89434..c1b5fb5 100644
 +    val tlAnim: TlAnim = TlAnim.NONE,
 +    val tlAnimAmount: Float = 1f,
 +    val tlTag: Boolean = true,
-+    val ringPlayer: Boolean = false,
-+    val ringMuffle: Boolean = true,
-+    val ringCutoff: Int = 2700,
-+    val ringRelease: Int = 80,
-+    val ringWindow: Int = 24,
-+    val ringBurst: Float = 3.5f,
-+    val ringBurstGap: Float = 2.5f,
-+    val ringBursts: Int = 3,
-+    val ringSnap: Boolean = true,
-+    val ringBallSpeed: Float = 3.8f,
-+    val ringBounce: Float = 1f,
-+    val ringGravity: Float = 0f,
-+    val ringBallSize: Float = 1f,
-+    val ringTrail: Float = 1f,
-+    val ringArena: Float = 0.46f,
-+    val ringCount: Int = 220,
-+    val ringTotal: Int = 2000,
-+    val ringTone: RingTone = RingTone.COVER,
-+    val ringBloom: Float = 1f,
-+    val ringSparks: Float = 1f,
-+    val ringSpin: Float = 6f,
-+    val ringCentre: RingCentre = RingCentre.RINGS,
-+    val ringLyrics: Boolean = true,
-+    val ringLyricsY: Int = 0,
-+    val ringLyricsSize: Float = 1f,
-+    val ringShowTitle: Boolean = true,
 +    val tlMetaTop: Boolean = true,
 +    val tlMetaAlign: TlAlign = TlAlign.LEFT,
 +    val tlMetaX: Int = 0,
@@ -225,6 +199,10 @@ index bb89434..c1b5fb5 100644
 +    val tlRest: TlMark = TlMark.DOTS,
 +    val tlRestMin: Int = 1200,
 +    val tlPace: Int = 75,
++    /** My fork: the Rings player: a ball bounces inside rings and breaks out of them at the song's best part; the music is muffled until it does. */
++    val ringsPlayer: Boolean = false,
++    /** My fork: all the Rings player's settings (their own class: PlayerPrefs is near the JVM's limit on constructor parameters). */
++    val rings: RingsPrefs = RingsPrefs(),
 +    val phoneFrame: Boolean = false,
 +    val phoneFrameSide: PhoneSide = PhoneSide.BLACK,
 +    val phoneFrameCorner: Int = 28,
@@ -291,12 +269,6 @@ index bb89434..c1b5fb5 100644
 +/** My fork: how a word's block fills as the word is sung. */
 +enum class TlFill(val label: String) { SWEEP("Fills along the word as it is sung"), WHOLE("Fills all at once when the word starts"), NONE("Does not fill") }
 +
-+/** My fork: the colour of the Ring Escape player's rings. */
-+enum class RingTone(val label: String) { COVER("From the cover"), WHITE("White"), RED("Red"), GOLD("Gold"), BLUE("Blue") }
-+
-+/** My fork: what the Ring Escape player shows in the middle of its circle. */
-+enum class RingCentre(val label: String) { RINGS("The number of rings left"), TIME("The time left in the song"), NOTHING("Nothing") }
-+
 +/** My fork: which side the Timeline player's cover and song sit on. */
 +enum class TlAlign(val label: String) { LEFT("Left"), CENTER("Middle"), RIGHT("Right") }
 +
@@ -308,6 +280,143 @@ index bb89434..c1b5fb5 100644
 +
 +/** My fork: what the Timeline player draws for a held note (after its block) and for a stretch with only music. */
 +enum class TlMark(val label: String) { WAVE("Wavy line"), LINE("Straight line"), DOTS("Glowing dots"), NONE("Nothing") }
++
++/** My fork: how the Rings player spreads its breakouts over the song. */
++enum class RgBreakMode(val label: String) { BUILD_UP("Build up: breaks come faster and faster toward the best part"), EVEN("Even: breaks spread evenly before the best part"), HEAT("Most replayed: breaks land on the song's replay peaks") }
++
++/** My fork: what the ball does after the last ring breaks. */
++enum class RgAfter(val label: String) { FREE("Stay free: bounces on the screen's edges"), RETRAP("Trap again: new rings close in after a while"), EXIT("Leave: flies off the screen") }
++
++/** My fork: how the sound opens up as rings break. */
++enum class RgMuffleMode(val label: String) { AT_END("Clear only when the last ring breaks"), STEPS("Opens a little with every ring") }
++
++/** My fork: how steep the muffling filter is. */
++enum class RgSlope(val label: String) { GENTLE("Gentle (12 dB per octave)"), STEEP("Steep (24 dB per octave): like a wall") }
++
++/** My fork: the Rings player's colours. */
++enum class RgPalette(val label: String) { ICE("Ice (blue-white)"), GOLD("Gold (amber)"), COVER("From the cover"), NEON("Neon (magenta)"), ROSE("Rose"), MONO("Black and white") }
++
++/** My fork: how a ring is drawn. */
++enum class RgRingStyle(val label: String) { SOLID("Solid line"), SEGMENTED("Segments"), DOTTED("Dots"), DOUBLE("Double line") }
++
++/** My fork: the ball's colour. */
++enum class RgBallColor(val label: String) { CYCLE_HIT("Changes on every bounce"), RAINBOW("Slow rainbow"), PALETTE("The palette's light colour"), WHITE("White") }
++
++/** My fork: which way gravity pulls the ball. */
++enum class RgGravity(val label: String) { DOWN("Down"), UP("Up"), TO_CENTER("Toward the middle"), FROM_CENTER("Away from the middle"), NONE("None (floats)"), SPIN("Turns slowly around") }
++
++/** My fork: the edge of the dark mass. */
++enum class RgMassStyle(val label: String) { JAGGED("Jagged bars (like the spectrum)"), SMOOTH("Smooth wave") }
++
++/** My fork: what the number in the middle counts. */
++enum class RgCounter(val label: String) { PROGRESS("Counts down with the song (like the videos)"), RINGS_LEFT("Rings left"), SECONDS_TO_BREAK("Seconds until the next ring breaks"), ELAPSED("Seconds played"), NONE("No number") }
++
++/** My fork: every setting of the Rings player. */
++data class RingsPrefs(
++    val rgBreakMode: RgBreakMode = RgBreakMode.BUILD_UP,
++    val rgUseBest: Boolean = true,
++    val rgFallback: Int = 55,
++    val rgRings: Int = 5,
++    val rgIntroMs: Int = 6000,
++    val rgFinalOffset: Int = 0,
++    val rgMinGap: Int = 2500,
++    val rgAccel: Float = 1.8f,
++    val rgHoming: Boolean = true,
++    val rgHomingMs: Int = 900,
++    val rgAfter: RgAfter = RgAfter.FREE,
++    val rgRetrapDelay: Int = 18,
++    val rgSecondRings: Int = 3,
++    val rgMuffle: Boolean = true,
++    val rgMuffleMode: RgMuffleMode = RgMuffleMode.AT_END,
++    val rgMuffleHz: Int = 420,
++    val rgStepHz: Int = 2200,
++    val rgClearHz: Int = 20000,
++    val rgSlope: RgSlope = RgSlope.STEEP,
++    val rgDipDb: Float = 3.0f,
++    val rgCloseMs: Int = 250,
++    val rgOpenMs: Int = 110,
++    val rgAudioLead: Int = 140,
++    val rgSize: Float = 1.0f,
++    val rgX: Int = 0,
++    val rgY: Int = 0,
++    val rgInnerR: Float = 0.3f,
++    val rgOuterR: Float = 0.95f,
++    val rgStyle: RgRingStyle = RgRingStyle.SOLID,
++    val rgThick: Float = 3.0f,
++    val rgGlow: Float = 1.0f,
++    val rgSegments: Int = 10,
++    val rgSpin: Float = 18.0f,
++    val rgSpinAlt: Boolean = true,
++    val rgRingAlpha: Float = 0.95f,
++    val rgStress: Boolean = true,
++    val rgBallR: Float = 0.045f,
++    val rgBalls: Int = 1,
++    val rgBallColor: RgBallColor = RgBallColor.CYCLE_HIT,
++    val rgBallGlow: Float = 1.0f,
++    val rgTrail: Int = 26,
++    val rgTrailW: Float = 1.0f,
++    val rgGravity: Float = 1.4f,
++    val rgGravityDir: RgGravity = RgGravity.DOWN,
++    val rgBounce: Float = 0.93f,
++    val rgDrag: Float = 0.05f,
++    val rgBeatKick: Float = 0.8f,
++    val rgMinSpeed: Float = 0.9f,
++    val rgMaxSpeed: Float = 3.6f,
++    val rgGrip: Float = 0.06f,
++    val rgHubSolid: Boolean = false,
++    val rgFreeze: Boolean = true,
++    val rgShards: Int = 16,
++    val rgSparks: Int = 90,
++    val rgShock: Boolean = true,
++    val rgFlash: Float = 1.0f,
++    val rgShake: Float = 0.8f,
++    val rgZoom: Float = 0.3f,
++    val rgSlowMs: Int = 350,
++    val rgSlowScale: Float = 0.35f,
++    val rgHitSparks: Boolean = true,
++    val rgPalette: RgPalette = RgPalette.ICE,
++    val rgHue: Int = 0,
++    val rgSat: Float = 1.0f,
++    val rgBright: Float = 1.0f,
++    val rgBgLines: Boolean = true,
++    val rgBgDensity: Int = 140,
++    val rgBgLineW: Float = 1.0f,
++    val rgBgContrast: Float = 0.7f,
++    val rgBgGlow: Float = 1.0f,
++    val rgBeatFlash: Float = 1.0f,
++    val rgClearBoost: Float = 0.5f,
++    val rgLowGpu: Boolean = false,
++    val rgMass: Boolean = true,
++    val rgMassTrapped: Float = 0.75f,
++    val rgMassFree: Float = 0.25f,
++    val rgMassBars: Int = 120,
++    val rgMassReact: Float = 1.0f,
++    val rgMassSpin: Float = 9.0f,
++    val rgMassStyle: RgMassStyle = RgMassStyle.JAGGED,
++    val rgMassAlpha: Float = 1.0f,
++    val rgMassScale: Float = 1.0f,
++    val rgHub: Boolean = true,
++    val rgHubSize: Float = 0.9f,
++    val rgHubFlash: Float = 1.0f,
++    val rgHubFill: Float = 0.92f,
++    val rgCounter: RgCounter = RgCounter.PROGRESS,
++    val rgCounterStart: Int = 2000,
++    val rgCounterSize: Float = 1.0f,
++    val rgCounterBold: Boolean = true,
++    val rgCounterAlpha: Float = 1.0f,
++    val rgCounterX: Int = 0,
++    val rgCounterY: Int = 0,
++    val rgShowMeta: Boolean = true,
++    val rgMetaTop: Boolean = true,
++    val rgMetaAlign: TlAlign = TlAlign.LEFT,
++    val rgMetaX: Int = 0,
++    val rgMetaY: Int = 0,
++    val rgMetaSize: Float = 1.0f,
++    val rgCoverSize: Float = 1.0f,
++    val rgShowArtist: Boolean = true,
++    val rgTag: Boolean = true,
++    val rgPlan: Boolean = false,
++)
 +
 +/** My fork: what fills the empty sides when the player is shown phone-shaped on a wide screen. */
 +enum class PhoneSide(val label: String) { BLACK("Black"), WHITE("White"), RED("Red"), GREY("Dark grey"), COVER("The blurred cover") }
@@ -328,7 +437,7 @@ index bb89434..c1b5fb5 100644
  /** #591: the Vinyl layout's tonearm. */
  enum class TonearmStyle(val label: String) { CLASSIC(tr(R.string.tonearm_classic)), TURNTABLE(tr(R.string.tonearm_turntable)) }
  /**
-@@ -964,7 +1240,7 @@ enum class PlayerPart(val label: String) {
+@@ -964,7 +1349,7 @@ enum class PlayerPart(val label: String) {
      HANDLE(tr(R.string.handle_at_the_top)), FROM_ALBUM(tr(R.string.from_the_album)), COVER(tr(R.string.cover)),
      TITLE(tr(R.string.title)), ARTIST(tr(R.string.artist)), LIKE(tr(R.string.widget_like)), MENU(tr(R.string.song_menu)),
      LYRIC_LINE(tr(R.string.current_lyric)), PROGRESS(tr(R.string.progress_bar)), TIMES(tr(R.string.times)),
@@ -337,7 +446,7 @@ index bb89434..c1b5fb5 100644
      /** Shown only while Crossfade is on (Settings → Sound): the mark where the next song comes in, and the covers blending. */
      CROSSFADE_MARK(tr(R.string.crossfade_mark)), BLEND_COVERS(tr(R.string.cover_and_title_blend_too)),
      SHUFFLE_REPEAT(tr(R.string.shuffle_repeat)), VOLUME(tr(R.string.volume)), BUTTONS(tr(R.string.buttons)),
-@@ -972,7 +1248,7 @@ enum class PlayerPart(val label: String) {
+@@ -972,7 +1357,7 @@ enum class PlayerPart(val label: String) {
  
      companion object {
          /** The parts with no switch of their own before 1.8.0: hidden ones are kept by name in [PlayerParts.hidden]. */
@@ -346,7 +455,7 @@ index bb89434..c1b5fb5 100644
          /** Only on the player (and in the editor) while Crossfade is on. */
          val CROSSFADE = setOf(CROSSFADE_MARK, BLEND_COVERS)
      }
-@@ -2339,6 +2615,184 @@ class SettingsRepository(
+@@ -2339,6 +2724,262 @@ class SettingsRepository(
          val playerBackground = stringPreferencesKey("player_background")
          val playerBackdropShow = floatPreferencesKey("player_backdrop_show")
          val playerArtCorners = intPreferencesKey("player_art_corners")
@@ -487,32 +596,6 @@ index bb89434..c1b5fb5 100644
 +        val tlAnim = stringPreferencesKey("tl_anim")
 +        val tlAnimAmount = floatPreferencesKey("tl_anim_amount")
 +        val tlTag = booleanPreferencesKey("tl_tag")
-+        val ringPlayer = booleanPreferencesKey("ring_player")
-+        val ringMuffle = booleanPreferencesKey("ring_muffle")
-+        val ringCutoff = intPreferencesKey("ring_cutoff")
-+        val ringRelease = intPreferencesKey("ring_release")
-+        val ringWindow = intPreferencesKey("ring_window")
-+        val ringBurst = floatPreferencesKey("ring_burst")
-+        val ringBurstGap = floatPreferencesKey("ring_burst_gap")
-+        val ringBursts = intPreferencesKey("ring_bursts")
-+        val ringSnap = booleanPreferencesKey("ring_snap")
-+        val ringBallSpeed = floatPreferencesKey("ring_ball_speed")
-+        val ringBounce = floatPreferencesKey("ring_bounce")
-+        val ringGravity = floatPreferencesKey("ring_gravity")
-+        val ringBallSize = floatPreferencesKey("ring_ball_size")
-+        val ringTrail = floatPreferencesKey("ring_trail")
-+        val ringArena = floatPreferencesKey("ring_arena")
-+        val ringCount = intPreferencesKey("ring_count")
-+        val ringTotal = intPreferencesKey("ring_total")
-+        val ringTone = stringPreferencesKey("ring_tone")
-+        val ringBloom = floatPreferencesKey("ring_bloom")
-+        val ringSparks = floatPreferencesKey("ring_sparks")
-+        val ringSpin = floatPreferencesKey("ring_spin")
-+        val ringCentre = stringPreferencesKey("ring_centre")
-+        val ringLyrics = booleanPreferencesKey("ring_lyrics")
-+        val ringLyricsY = intPreferencesKey("ring_lyrics_y")
-+        val ringLyricsSize = floatPreferencesKey("ring_lyrics_size")
-+        val ringShowTitle = booleanPreferencesKey("ring_show_title")
 +        val tlMetaTop = booleanPreferencesKey("tl_meta_top")
 +        val tlMetaAlign = stringPreferencesKey("tl_meta_align")
 +        val tlMetaX = intPreferencesKey("tl_meta_x")
@@ -523,6 +606,110 @@ index bb89434..c1b5fb5 100644
 +        val tlRest = stringPreferencesKey("tl_rest")
 +        val tlRestMin = intPreferencesKey("tl_rest_min")
 +        val tlPace = intPreferencesKey("tl_pace")
++        val ringsPlayer = booleanPreferencesKey("rings_player")
++        val rgBreakMode = stringPreferencesKey("rg_break_mode")
++        val rgUseBest = booleanPreferencesKey("rg_use_best")
++        val rgFallback = intPreferencesKey("rg_fallback")
++        val rgRings = intPreferencesKey("rg_rings")
++        val rgIntroMs = intPreferencesKey("rg_intro_ms")
++        val rgFinalOffset = intPreferencesKey("rg_final_offset")
++        val rgMinGap = intPreferencesKey("rg_min_gap")
++        val rgAccel = floatPreferencesKey("rg_accel")
++        val rgHoming = booleanPreferencesKey("rg_homing")
++        val rgHomingMs = intPreferencesKey("rg_homing_ms")
++        val rgAfter = stringPreferencesKey("rg_after")
++        val rgRetrapDelay = intPreferencesKey("rg_retrap_delay")
++        val rgSecondRings = intPreferencesKey("rg_second_rings")
++        val rgMuffle = booleanPreferencesKey("rg_muffle")
++        val rgMuffleMode = stringPreferencesKey("rg_muffle_mode")
++        val rgMuffleHz = intPreferencesKey("rg_muffle_hz")
++        val rgStepHz = intPreferencesKey("rg_step_hz")
++        val rgClearHz = intPreferencesKey("rg_clear_hz")
++        val rgSlope = stringPreferencesKey("rg_slope")
++        val rgDipDb = floatPreferencesKey("rg_dip_db")
++        val rgCloseMs = intPreferencesKey("rg_close_ms")
++        val rgOpenMs = intPreferencesKey("rg_open_ms")
++        val rgAudioLead = intPreferencesKey("rg_audio_lead")
++        val rgSize = floatPreferencesKey("rg_size")
++        val rgX = intPreferencesKey("rg_x")
++        val rgY = intPreferencesKey("rg_y")
++        val rgInnerR = floatPreferencesKey("rg_inner_r")
++        val rgOuterR = floatPreferencesKey("rg_outer_r")
++        val rgStyle = stringPreferencesKey("rg_style")
++        val rgThick = floatPreferencesKey("rg_thick")
++        val rgGlow = floatPreferencesKey("rg_glow")
++        val rgSegments = intPreferencesKey("rg_segments")
++        val rgSpin = floatPreferencesKey("rg_spin")
++        val rgSpinAlt = booleanPreferencesKey("rg_spin_alt")
++        val rgRingAlpha = floatPreferencesKey("rg_ring_alpha")
++        val rgStress = booleanPreferencesKey("rg_stress")
++        val rgBallR = floatPreferencesKey("rg_ball_r")
++        val rgBalls = intPreferencesKey("rg_balls")
++        val rgBallColor = stringPreferencesKey("rg_ball_color")
++        val rgBallGlow = floatPreferencesKey("rg_ball_glow")
++        val rgTrail = intPreferencesKey("rg_trail")
++        val rgTrailW = floatPreferencesKey("rg_trail_w")
++        val rgGravity = floatPreferencesKey("rg_gravity")
++        val rgGravityDir = stringPreferencesKey("rg_gravity_dir")
++        val rgBounce = floatPreferencesKey("rg_bounce")
++        val rgDrag = floatPreferencesKey("rg_drag")
++        val rgBeatKick = floatPreferencesKey("rg_beat_kick")
++        val rgMinSpeed = floatPreferencesKey("rg_min_speed")
++        val rgMaxSpeed = floatPreferencesKey("rg_max_speed")
++        val rgGrip = floatPreferencesKey("rg_grip")
++        val rgHubSolid = booleanPreferencesKey("rg_hub_solid")
++        val rgFreeze = booleanPreferencesKey("rg_freeze")
++        val rgShards = intPreferencesKey("rg_shards")
++        val rgSparks = intPreferencesKey("rg_sparks")
++        val rgShock = booleanPreferencesKey("rg_shock")
++        val rgFlash = floatPreferencesKey("rg_flash")
++        val rgShake = floatPreferencesKey("rg_shake")
++        val rgZoom = floatPreferencesKey("rg_zoom")
++        val rgSlowMs = intPreferencesKey("rg_slow_ms")
++        val rgSlowScale = floatPreferencesKey("rg_slow_scale")
++        val rgHitSparks = booleanPreferencesKey("rg_hit_sparks")
++        val rgPalette = stringPreferencesKey("rg_palette")
++        val rgHue = intPreferencesKey("rg_hue")
++        val rgSat = floatPreferencesKey("rg_sat")
++        val rgBright = floatPreferencesKey("rg_bright")
++        val rgBgLines = booleanPreferencesKey("rg_bg_lines")
++        val rgBgDensity = intPreferencesKey("rg_bg_density")
++        val rgBgLineW = floatPreferencesKey("rg_bg_line_w")
++        val rgBgContrast = floatPreferencesKey("rg_bg_contrast")
++        val rgBgGlow = floatPreferencesKey("rg_bg_glow")
++        val rgBeatFlash = floatPreferencesKey("rg_beat_flash")
++        val rgClearBoost = floatPreferencesKey("rg_clear_boost")
++        val rgLowGpu = booleanPreferencesKey("rg_low_gpu")
++        val rgMass = booleanPreferencesKey("rg_mass")
++        val rgMassTrapped = floatPreferencesKey("rg_mass_trapped")
++        val rgMassFree = floatPreferencesKey("rg_mass_free")
++        val rgMassBars = intPreferencesKey("rg_mass_bars")
++        val rgMassReact = floatPreferencesKey("rg_mass_react")
++        val rgMassSpin = floatPreferencesKey("rg_mass_spin")
++        val rgMassStyle = stringPreferencesKey("rg_mass_style")
++        val rgMassAlpha = floatPreferencesKey("rg_mass_alpha")
++        val rgMassScale = floatPreferencesKey("rg_mass_scale")
++        val rgHub = booleanPreferencesKey("rg_hub")
++        val rgHubSize = floatPreferencesKey("rg_hub_size")
++        val rgHubFlash = floatPreferencesKey("rg_hub_flash")
++        val rgHubFill = floatPreferencesKey("rg_hub_fill")
++        val rgCounter = stringPreferencesKey("rg_counter")
++        val rgCounterStart = intPreferencesKey("rg_counter_start")
++        val rgCounterSize = floatPreferencesKey("rg_counter_size")
++        val rgCounterBold = booleanPreferencesKey("rg_counter_bold")
++        val rgCounterAlpha = floatPreferencesKey("rg_counter_alpha")
++        val rgCounterX = intPreferencesKey("rg_counter_x")
++        val rgCounterY = intPreferencesKey("rg_counter_y")
++        val rgShowMeta = booleanPreferencesKey("rg_show_meta")
++        val rgMetaTop = booleanPreferencesKey("rg_meta_top")
++        val rgMetaAlign = stringPreferencesKey("rg_meta_align")
++        val rgMetaX = intPreferencesKey("rg_meta_x")
++        val rgMetaY = intPreferencesKey("rg_meta_y")
++        val rgMetaSize = floatPreferencesKey("rg_meta_size")
++        val rgCoverSize = floatPreferencesKey("rg_cover_size")
++        val rgShowArtist = booleanPreferencesKey("rg_show_artist")
++        val rgTag = booleanPreferencesKey("rg_tag")
++        val rgPlan = booleanPreferencesKey("rg_plan")
 +        val phoneFrame = booleanPreferencesKey("phone_frame")
 +        val phoneFrameSide = stringPreferencesKey("phone_frame_side")
 +        val phoneFrameCorner = intPreferencesKey("phone_frame_corner")
@@ -531,7 +718,121 @@ index bb89434..c1b5fb5 100644
          val transportStyle = stringPreferencesKey("transport_style")
          val coverSize = stringPreferencesKey("cover_size")
          val scrubberStyle = stringPreferencesKey("scrubber_style")
-@@ -3186,6 +3640,184 @@ class SettingsRepository(
+@@ -2800,6 +3441,113 @@ class SettingsRepository(
+         }
+     }
+ 
++    /** My fork: the Rings player's settings, read in a function of their own (the big one that reads the rest is near the JVM's size limit). */
++    private fun ringsFrom(p: Preferences, d: RingsPrefs): RingsPrefs = RingsPrefs(
++        rgBreakMode = p.enum(K.rgBreakMode, d.rgBreakMode),
++        rgUseBest = p[K.rgUseBest] ?: d.rgUseBest,
++        rgFallback = (p[K.rgFallback] ?: d.rgFallback).coerceIn(25, 90),
++        rgRings = (p[K.rgRings] ?: d.rgRings).coerceIn(2, 10),
++        rgIntroMs = (p[K.rgIntroMs] ?: d.rgIntroMs).coerceIn(1500, 30000),
++        rgFinalOffset = (p[K.rgFinalOffset] ?: d.rgFinalOffset).coerceIn(-4000, 4000),
++        rgMinGap = (p[K.rgMinGap] ?: d.rgMinGap).coerceIn(800, 12000),
++        rgAccel = (p[K.rgAccel] ?: d.rgAccel).coerceIn(1.0f, 3.5f),
++        rgHoming = p[K.rgHoming] ?: d.rgHoming,
++        rgHomingMs = (p[K.rgHomingMs] ?: d.rgHomingMs).coerceIn(300, 2500),
++        rgAfter = p.enum(K.rgAfter, d.rgAfter),
++        rgRetrapDelay = (p[K.rgRetrapDelay] ?: d.rgRetrapDelay).coerceIn(6, 90),
++        rgSecondRings = (p[K.rgSecondRings] ?: d.rgSecondRings).coerceIn(1, 8),
++        rgMuffle = p[K.rgMuffle] ?: d.rgMuffle,
++        rgMuffleMode = p.enum(K.rgMuffleMode, d.rgMuffleMode),
++        rgMuffleHz = (p[K.rgMuffleHz] ?: d.rgMuffleHz).coerceIn(120, 3000),
++        rgStepHz = (p[K.rgStepHz] ?: d.rgStepHz).coerceIn(400, 9000),
++        rgClearHz = (p[K.rgClearHz] ?: d.rgClearHz).coerceIn(8000, 20000),
++        rgSlope = p.enum(K.rgSlope, d.rgSlope),
++        rgDipDb = (p[K.rgDipDb] ?: d.rgDipDb).coerceIn(0.0f, 12.0f),
++        rgCloseMs = (p[K.rgCloseMs] ?: d.rgCloseMs).coerceIn(20, 2000),
++        rgOpenMs = (p[K.rgOpenMs] ?: d.rgOpenMs).coerceIn(10, 1500),
++        rgAudioLead = (p[K.rgAudioLead] ?: d.rgAudioLead).coerceIn(-600, 900),
++        rgSize = (p[K.rgSize] ?: d.rgSize).coerceIn(0.5f, 1.4f),
++        rgX = (p[K.rgX] ?: d.rgX).coerceIn(-400, 400),
++        rgY = (p[K.rgY] ?: d.rgY).coerceIn(-400, 400),
++        rgInnerR = (p[K.rgInnerR] ?: d.rgInnerR).coerceIn(0.12f, 0.6f),
++        rgOuterR = (p[K.rgOuterR] ?: d.rgOuterR).coerceIn(0.5f, 1.3f),
++        rgStyle = p.enum(K.rgStyle, d.rgStyle),
++        rgThick = (p[K.rgThick] ?: d.rgThick).coerceIn(1.0f, 14.0f),
++        rgGlow = (p[K.rgGlow] ?: d.rgGlow).coerceIn(0.0f, 2.5f),
++        rgSegments = (p[K.rgSegments] ?: d.rgSegments).coerceIn(3, 40),
++        rgSpin = (p[K.rgSpin] ?: d.rgSpin).coerceIn(-180.0f, 180.0f),
++        rgSpinAlt = p[K.rgSpinAlt] ?: d.rgSpinAlt,
++        rgRingAlpha = (p[K.rgRingAlpha] ?: d.rgRingAlpha).coerceIn(0.2f, 1.0f),
++        rgStress = p[K.rgStress] ?: d.rgStress,
++        rgBallR = (p[K.rgBallR] ?: d.rgBallR).coerceIn(0.02f, 0.12f),
++        rgBalls = (p[K.rgBalls] ?: d.rgBalls).coerceIn(1, 6),
++        rgBallColor = p.enum(K.rgBallColor, d.rgBallColor),
++        rgBallGlow = (p[K.rgBallGlow] ?: d.rgBallGlow).coerceIn(0.0f, 2.5f),
++        rgTrail = (p[K.rgTrail] ?: d.rgTrail).coerceIn(0, 80),
++        rgTrailW = (p[K.rgTrailW] ?: d.rgTrailW).coerceIn(0.3f, 2.5f),
++        rgGravity = (p[K.rgGravity] ?: d.rgGravity).coerceIn(0.0f, 4.0f),
++        rgGravityDir = p.enum(K.rgGravityDir, d.rgGravityDir),
++        rgBounce = (p[K.rgBounce] ?: d.rgBounce).coerceIn(0.5f, 1.05f),
++        rgDrag = (p[K.rgDrag] ?: d.rgDrag).coerceIn(0.0f, 1.0f),
++        rgBeatKick = (p[K.rgBeatKick] ?: d.rgBeatKick).coerceIn(0.0f, 2.5f),
++        rgMinSpeed = (p[K.rgMinSpeed] ?: d.rgMinSpeed).coerceIn(0.0f, 3.0f),
++        rgMaxSpeed = (p[K.rgMaxSpeed] ?: d.rgMaxSpeed).coerceIn(1.5f, 8.0f),
++        rgGrip = (p[K.rgGrip] ?: d.rgGrip).coerceIn(0.0f, 0.6f),
++        rgHubSolid = p[K.rgHubSolid] ?: d.rgHubSolid,
++        rgFreeze = p[K.rgFreeze] ?: d.rgFreeze,
++        rgShards = (p[K.rgShards] ?: d.rgShards).coerceIn(4, 48),
++        rgSparks = (p[K.rgSparks] ?: d.rgSparks).coerceIn(0, 400),
++        rgShock = p[K.rgShock] ?: d.rgShock,
++        rgFlash = (p[K.rgFlash] ?: d.rgFlash).coerceIn(0.0f, 2.0f),
++        rgShake = (p[K.rgShake] ?: d.rgShake).coerceIn(0.0f, 3.0f),
++        rgZoom = (p[K.rgZoom] ?: d.rgZoom).coerceIn(0.0f, 1.5f),
++        rgSlowMs = (p[K.rgSlowMs] ?: d.rgSlowMs).coerceIn(0, 2000),
++        rgSlowScale = (p[K.rgSlowScale] ?: d.rgSlowScale).coerceIn(0.1f, 1.0f),
++        rgHitSparks = p[K.rgHitSparks] ?: d.rgHitSparks,
++        rgPalette = p.enum(K.rgPalette, d.rgPalette),
++        rgHue = (p[K.rgHue] ?: d.rgHue).coerceIn(-180, 180),
++        rgSat = (p[K.rgSat] ?: d.rgSat).coerceIn(0.0f, 1.6f),
++        rgBright = (p[K.rgBright] ?: d.rgBright).coerceIn(0.4f, 1.6f),
++        rgBgLines = p[K.rgBgLines] ?: d.rgBgLines,
++        rgBgDensity = (p[K.rgBgDensity] ?: d.rgBgDensity).coerceIn(40, 320),
++        rgBgLineW = (p[K.rgBgLineW] ?: d.rgBgLineW).coerceIn(0.4f, 3.0f),
++        rgBgContrast = (p[K.rgBgContrast] ?: d.rgBgContrast).coerceIn(0.0f, 1.0f),
++        rgBgGlow = (p[K.rgBgGlow] ?: d.rgBgGlow).coerceIn(0.0f, 2.5f),
++        rgBeatFlash = (p[K.rgBeatFlash] ?: d.rgBeatFlash).coerceIn(0.0f, 2.5f),
++        rgClearBoost = (p[K.rgClearBoost] ?: d.rgClearBoost).coerceIn(0.0f, 1.5f),
++        rgLowGpu = p[K.rgLowGpu] ?: d.rgLowGpu,
++        rgMass = p[K.rgMass] ?: d.rgMass,
++        rgMassTrapped = (p[K.rgMassTrapped] ?: d.rgMassTrapped).coerceIn(0.0f, 1.0f),
++        rgMassFree = (p[K.rgMassFree] ?: d.rgMassFree).coerceIn(0.0f, 1.0f),
++        rgMassBars = (p[K.rgMassBars] ?: d.rgMassBars).coerceIn(24, 260),
++        rgMassReact = (p[K.rgMassReact] ?: d.rgMassReact).coerceIn(0.0f, 2.5f),
++        rgMassSpin = (p[K.rgMassSpin] ?: d.rgMassSpin).coerceIn(-90.0f, 90.0f),
++        rgMassStyle = p.enum(K.rgMassStyle, d.rgMassStyle),
++        rgMassAlpha = (p[K.rgMassAlpha] ?: d.rgMassAlpha).coerceIn(0.0f, 1.0f),
++        rgMassScale = (p[K.rgMassScale] ?: d.rgMassScale).coerceIn(0.5f, 1.8f),
++        rgHub = p[K.rgHub] ?: d.rgHub,
++        rgHubSize = (p[K.rgHubSize] ?: d.rgHubSize).coerceIn(0.4f, 1.3f),
++        rgHubFlash = (p[K.rgHubFlash] ?: d.rgHubFlash).coerceIn(0.0f, 2.5f),
++        rgHubFill = (p[K.rgHubFill] ?: d.rgHubFill).coerceIn(0.0f, 1.0f),
++        rgCounter = p.enum(K.rgCounter, d.rgCounter),
++        rgCounterStart = (p[K.rgCounterStart] ?: d.rgCounterStart).coerceIn(100, 9999),
++        rgCounterSize = (p[K.rgCounterSize] ?: d.rgCounterSize).coerceIn(0.4f, 2.5f),
++        rgCounterBold = p[K.rgCounterBold] ?: d.rgCounterBold,
++        rgCounterAlpha = (p[K.rgCounterAlpha] ?: d.rgCounterAlpha).coerceIn(0.0f, 1.0f),
++        rgCounterX = (p[K.rgCounterX] ?: d.rgCounterX).coerceIn(-300, 300),
++        rgCounterY = (p[K.rgCounterY] ?: d.rgCounterY).coerceIn(-300, 300),
++        rgShowMeta = p[K.rgShowMeta] ?: d.rgShowMeta,
++        rgMetaTop = p[K.rgMetaTop] ?: d.rgMetaTop,
++        rgMetaAlign = p.enum(K.rgMetaAlign, d.rgMetaAlign),
++        rgMetaX = (p[K.rgMetaX] ?: d.rgMetaX).coerceIn(-400, 400),
++        rgMetaY = (p[K.rgMetaY] ?: d.rgMetaY).coerceIn(-400, 400),
++        rgMetaSize = (p[K.rgMetaSize] ?: d.rgMetaSize).coerceIn(0.6f, 2.0f),
++        rgCoverSize = (p[K.rgCoverSize] ?: d.rgCoverSize).coerceIn(0.6f, 3.0f),
++        rgShowArtist = p[K.rgShowArtist] ?: d.rgShowArtist,
++        rgTag = p[K.rgTag] ?: d.rgTag,
++        rgPlan = p[K.rgPlan] ?: d.rgPlan,
++    )
++
+     private inline fun <reified E : Enum<E>> Preferences.enum(key: Preferences.Key<String>, def: E): E =
+         this[key]?.let { v -> enumValues<E>().firstOrNull { it.name == v } } ?: def
+ 
+@@ -3186,6 +3934,160 @@ class SettingsRepository(
                  handle = p[K.playerHandle] ?: d.player.handle,
                  navBand = p[K.playerNavBand] ?: d.player.navBand,
                  tonearm = p.enum(K.vinylTonearmStyle, d.player.tonearm),
@@ -672,32 +973,6 @@ index bb89434..c1b5fb5 100644
 +                tlAnim = p.enum(K.tlAnim, d.player.tlAnim),
 +                tlAnimAmount = (p[K.tlAnimAmount] ?: d.player.tlAnimAmount).coerceIn(0.3f, 2f),
 +                tlTag = p[K.tlTag] ?: d.player.tlTag,
-+                ringPlayer = p[K.ringPlayer] ?: d.player.ringPlayer,
-+                ringMuffle = p[K.ringMuffle] ?: d.player.ringMuffle,
-+                ringCutoff = (p[K.ringCutoff] ?: d.player.ringCutoff).coerceIn(800,6000),
-+                ringRelease = (p[K.ringRelease] ?: d.player.ringRelease).coerceIn(20,400),
-+                ringWindow = (p[K.ringWindow] ?: d.player.ringWindow).coerceIn(8,60),
-+                ringBurst = (p[K.ringBurst] ?: d.player.ringBurst).coerceIn(1.5f,10f),
-+                ringBurstGap = (p[K.ringBurstGap] ?: d.player.ringBurstGap).coerceIn(0.5f,8f),
-+                ringBursts = (p[K.ringBursts] ?: d.player.ringBursts).coerceIn(1,8),
-+                ringSnap = p[K.ringSnap] ?: d.player.ringSnap,
-+                ringBallSpeed = (p[K.ringBallSpeed] ?: d.player.ringBallSpeed).coerceIn(1.5f,8f),
-+                ringBounce = (p[K.ringBounce] ?: d.player.ringBounce).coerceIn(0.8f,1.1f),
-+                ringGravity = (p[K.ringGravity] ?: d.player.ringGravity).coerceIn(0f,3f),
-+                ringBallSize = (p[K.ringBallSize] ?: d.player.ringBallSize).coerceIn(0.5f,2.5f),
-+                ringTrail = (p[K.ringTrail] ?: d.player.ringTrail).coerceIn(0f,2f),
-+                ringArena = (p[K.ringArena] ?: d.player.ringArena).coerceIn(0.3f,0.7f),
-+                ringCount = (p[K.ringCount] ?: d.player.ringCount).coerceIn(60,500),
-+                ringTotal = (p[K.ringTotal] ?: d.player.ringTotal).coerceIn(100,5000),
-+                ringTone = p.enum(K.ringTone, d.player.ringTone),
-+                ringBloom = (p[K.ringBloom] ?: d.player.ringBloom).coerceIn(0f,2f),
-+                ringSparks = (p[K.ringSparks] ?: d.player.ringSparks).coerceIn(0f,2f),
-+                ringSpin = (p[K.ringSpin] ?: d.player.ringSpin).coerceIn(0f,30f),
-+                ringCentre = p.enum(K.ringCentre, d.player.ringCentre),
-+                ringLyrics = p[K.ringLyrics] ?: d.player.ringLyrics,
-+                ringLyricsY = (p[K.ringLyricsY] ?: d.player.ringLyricsY).coerceIn(-300,300),
-+                ringLyricsSize = (p[K.ringLyricsSize] ?: d.player.ringLyricsSize).coerceIn(0.6f,2f),
-+                ringShowTitle = p[K.ringShowTitle] ?: d.player.ringShowTitle,
 +                tlMetaTop = p[K.tlMetaTop] ?: d.player.tlMetaTop,
 +                tlMetaAlign = p.enum(K.tlMetaAlign, d.player.tlMetaAlign),
 +                tlMetaX = (p[K.tlMetaX] ?: d.player.tlMetaX).coerceIn(-400, 400),
@@ -708,6 +983,8 @@ index bb89434..c1b5fb5 100644
 +                tlRest = p.enum(K.tlRest, d.player.tlRest),
 +                tlRestMin = (p[K.tlRestMin] ?: d.player.tlRestMin).coerceIn(300, 5000),
 +                tlPace = (p[K.tlPace] ?: d.player.tlPace).coerceIn(40,160),
++                ringsPlayer = p[K.ringsPlayer] ?: d.player.ringsPlayer,
++                rings = ringsFrom(p, d.player.rings),
 +                phoneFrame = p[K.phoneFrame] ?: d.player.phoneFrame,
 +                phoneFrameSide = p.enum(K.phoneFrameSide, d.player.phoneFrameSide),
 +                phoneFrameCorner = (p[K.phoneFrameCorner] ?: d.player.phoneFrameCorner).coerceIn(0,60),
@@ -716,7 +993,7 @@ index bb89434..c1b5fb5 100644
              ),
              tv = TvPrefs(
                  ambientMinutes = (p[K.tvAmbientMinutes] ?: d.tv.ambientMinutes).coerceIn(0, 60),
-@@ -3802,6 +4434,184 @@ class SettingsRepository(
+@@ -3802,6 +4704,262 @@ class SettingsRepository(
      fun setPlayerBackground(v: PlayerBackground) = edit { it[K.playerBackground] = v.name }
      fun setPlayerBackdropShow(v: Float) = edit { it[K.playerBackdropShow] = v }
      fun setPlayerArtCorners(v: Int) = edit { it[K.playerArtCorners] = v }
@@ -726,7 +1003,7 @@ index bb89434..c1b5fb5 100644
 +    fun setWideCreditsGap(v: Int) = edit { it[K.wideCreditsGap] = v }
 +    fun setCopyDescButton(v: Boolean) = edit { it[K.copyDescButton] = v }
 +    fun setCountdown(v: Boolean) = edit { it[K.countdown] = v }
-+    fun setInkPlayer(v: Boolean) = edit { it[K.inkPlayer] = v; if (v) { it[K.timelinePlayer] = false; it[K.ringPlayer] = false } }
++    fun setInkPlayer(v: Boolean) = edit { it[K.inkPlayer] = v; if (v) { it[K.timelinePlayer] = false; it[K.ringsPlayer] = false } }
 +    fun setInkLyricsFps(v: Int) = edit { it[K.inkLyricsFps] = v }
 +    fun setInkCoverFps(v: Int) = edit { it[K.inkCoverFps] = v }
 +    fun setInkTagFps(v: Int) = edit { it[K.inkTagFps] = v }
@@ -834,7 +1111,7 @@ index bb89434..c1b5fb5 100644
 +    fun setInkBestSize(v: Float) = edit { it[K.inkBestSize] = v }
 +    fun setInkPace(v: Int) = edit { it[K.inkPace] = v }
 +    fun setInkNudge(v: Int) = edit { it[K.inkNudge] = v }
-+    fun setTimelinePlayer(v: Boolean) = edit { it[K.timelinePlayer] = v; if (v) { it[K.inkPlayer] = false; it[K.ringPlayer] = false } }
++    fun setTimelinePlayer(v: Boolean) = edit { it[K.timelinePlayer] = v; if (v) { it[K.inkPlayer] = false; it[K.ringsPlayer] = false } }
 +    fun setTlTheme(v: TlTheme) = edit { it[K.tlTheme] = v.name }
 +    fun setTlSpeed(v: Float) = edit { it[K.tlSpeed] = v }
 +    fun setTlBlockH(v: Float) = edit { it[K.tlBlockH] = v }
@@ -857,32 +1134,6 @@ index bb89434..c1b5fb5 100644
 +    fun setTlAnim(v: TlAnim) = edit { it[K.tlAnim] = v.name }
 +    fun setTlAnimAmount(v: Float) = edit { it[K.tlAnimAmount] = v }
 +    fun setTlTag(v: Boolean) = edit { it[K.tlTag] = v }
-+    fun setRingPlayer(v: Boolean) = edit { it[K.ringPlayer] = v; if (v) { it[K.inkPlayer] = false; it[K.timelinePlayer] = false } }
-+    fun setRingMuffle(v: Boolean) = edit { it[K.ringMuffle] = v }
-+    fun setRingCutoff(v: Int) = edit { it[K.ringCutoff] = v }
-+    fun setRingRelease(v: Int) = edit { it[K.ringRelease] = v }
-+    fun setRingWindow(v: Int) = edit { it[K.ringWindow] = v }
-+    fun setRingBurst(v: Float) = edit { it[K.ringBurst] = v }
-+    fun setRingBurstGap(v: Float) = edit { it[K.ringBurstGap] = v }
-+    fun setRingBursts(v: Int) = edit { it[K.ringBursts] = v }
-+    fun setRingSnap(v: Boolean) = edit { it[K.ringSnap] = v }
-+    fun setRingBallSpeed(v: Float) = edit { it[K.ringBallSpeed] = v }
-+    fun setRingBounce(v: Float) = edit { it[K.ringBounce] = v }
-+    fun setRingGravity(v: Float) = edit { it[K.ringGravity] = v }
-+    fun setRingBallSize(v: Float) = edit { it[K.ringBallSize] = v }
-+    fun setRingTrail(v: Float) = edit { it[K.ringTrail] = v }
-+    fun setRingArena(v: Float) = edit { it[K.ringArena] = v }
-+    fun setRingCount(v: Int) = edit { it[K.ringCount] = v }
-+    fun setRingTotal(v: Int) = edit { it[K.ringTotal] = v }
-+    fun setRingTone(v: RingTone) = edit { it[K.ringTone] = v.name }
-+    fun setRingBloom(v: Float) = edit { it[K.ringBloom] = v }
-+    fun setRingSparks(v: Float) = edit { it[K.ringSparks] = v }
-+    fun setRingSpin(v: Float) = edit { it[K.ringSpin] = v }
-+    fun setRingCentre(v: RingCentre) = edit { it[K.ringCentre] = v.name }
-+    fun setRingLyrics(v: Boolean) = edit { it[K.ringLyrics] = v }
-+    fun setRingLyricsY(v: Int) = edit { it[K.ringLyricsY] = v }
-+    fun setRingLyricsSize(v: Float) = edit { it[K.ringLyricsSize] = v }
-+    fun setRingShowTitle(v: Boolean) = edit { it[K.ringShowTitle] = v }
 +    fun setTlMetaTop(v: Boolean) = edit { it[K.tlMetaTop] = v }
 +    fun setTlMetaAlign(v: TlAlign) = edit { it[K.tlMetaAlign] = v.name }
 +    fun setTlMetaX(v: Int) = edit { it[K.tlMetaX] = v }
@@ -893,6 +1144,110 @@ index bb89434..c1b5fb5 100644
 +    fun setTlRest(v: TlMark) = edit { it[K.tlRest] = v.name }
 +    fun setTlRestMin(v: Int) = edit { it[K.tlRestMin] = v }
 +    fun setTlPace(v: Int) = edit { it[K.tlPace] = v }
++    fun setRgBreakMode(v: RgBreakMode) = edit { it[K.rgBreakMode] = v.name }
++    fun setRgUseBest(v: Boolean) = edit { it[K.rgUseBest] = v }
++    fun setRgFallback(v: Int) = edit { it[K.rgFallback] = v }
++    fun setRgRings(v: Int) = edit { it[K.rgRings] = v }
++    fun setRgIntroMs(v: Int) = edit { it[K.rgIntroMs] = v }
++    fun setRgFinalOffset(v: Int) = edit { it[K.rgFinalOffset] = v }
++    fun setRgMinGap(v: Int) = edit { it[K.rgMinGap] = v }
++    fun setRgAccel(v: Float) = edit { it[K.rgAccel] = v }
++    fun setRgHoming(v: Boolean) = edit { it[K.rgHoming] = v }
++    fun setRgHomingMs(v: Int) = edit { it[K.rgHomingMs] = v }
++    fun setRgAfter(v: RgAfter) = edit { it[K.rgAfter] = v.name }
++    fun setRgRetrapDelay(v: Int) = edit { it[K.rgRetrapDelay] = v }
++    fun setRgSecondRings(v: Int) = edit { it[K.rgSecondRings] = v }
++    fun setRgMuffle(v: Boolean) = edit { it[K.rgMuffle] = v }
++    fun setRgMuffleMode(v: RgMuffleMode) = edit { it[K.rgMuffleMode] = v.name }
++    fun setRgMuffleHz(v: Int) = edit { it[K.rgMuffleHz] = v }
++    fun setRgStepHz(v: Int) = edit { it[K.rgStepHz] = v }
++    fun setRgClearHz(v: Int) = edit { it[K.rgClearHz] = v }
++    fun setRgSlope(v: RgSlope) = edit { it[K.rgSlope] = v.name }
++    fun setRgDipDb(v: Float) = edit { it[K.rgDipDb] = v }
++    fun setRgCloseMs(v: Int) = edit { it[K.rgCloseMs] = v }
++    fun setRgOpenMs(v: Int) = edit { it[K.rgOpenMs] = v }
++    fun setRgAudioLead(v: Int) = edit { it[K.rgAudioLead] = v }
++    fun setRgSize(v: Float) = edit { it[K.rgSize] = v }
++    fun setRgX(v: Int) = edit { it[K.rgX] = v }
++    fun setRgY(v: Int) = edit { it[K.rgY] = v }
++    fun setRgInnerR(v: Float) = edit { it[K.rgInnerR] = v }
++    fun setRgOuterR(v: Float) = edit { it[K.rgOuterR] = v }
++    fun setRgStyle(v: RgRingStyle) = edit { it[K.rgStyle] = v.name }
++    fun setRgThick(v: Float) = edit { it[K.rgThick] = v }
++    fun setRgGlow(v: Float) = edit { it[K.rgGlow] = v }
++    fun setRgSegments(v: Int) = edit { it[K.rgSegments] = v }
++    fun setRgSpin(v: Float) = edit { it[K.rgSpin] = v }
++    fun setRgSpinAlt(v: Boolean) = edit { it[K.rgSpinAlt] = v }
++    fun setRgRingAlpha(v: Float) = edit { it[K.rgRingAlpha] = v }
++    fun setRgStress(v: Boolean) = edit { it[K.rgStress] = v }
++    fun setRgBallR(v: Float) = edit { it[K.rgBallR] = v }
++    fun setRgBalls(v: Int) = edit { it[K.rgBalls] = v }
++    fun setRgBallColor(v: RgBallColor) = edit { it[K.rgBallColor] = v.name }
++    fun setRgBallGlow(v: Float) = edit { it[K.rgBallGlow] = v }
++    fun setRgTrail(v: Int) = edit { it[K.rgTrail] = v }
++    fun setRgTrailW(v: Float) = edit { it[K.rgTrailW] = v }
++    fun setRgGravity(v: Float) = edit { it[K.rgGravity] = v }
++    fun setRgGravityDir(v: RgGravity) = edit { it[K.rgGravityDir] = v.name }
++    fun setRgBounce(v: Float) = edit { it[K.rgBounce] = v }
++    fun setRgDrag(v: Float) = edit { it[K.rgDrag] = v }
++    fun setRgBeatKick(v: Float) = edit { it[K.rgBeatKick] = v }
++    fun setRgMinSpeed(v: Float) = edit { it[K.rgMinSpeed] = v }
++    fun setRgMaxSpeed(v: Float) = edit { it[K.rgMaxSpeed] = v }
++    fun setRgGrip(v: Float) = edit { it[K.rgGrip] = v }
++    fun setRgHubSolid(v: Boolean) = edit { it[K.rgHubSolid] = v }
++    fun setRgFreeze(v: Boolean) = edit { it[K.rgFreeze] = v }
++    fun setRgShards(v: Int) = edit { it[K.rgShards] = v }
++    fun setRgSparks(v: Int) = edit { it[K.rgSparks] = v }
++    fun setRgShock(v: Boolean) = edit { it[K.rgShock] = v }
++    fun setRgFlash(v: Float) = edit { it[K.rgFlash] = v }
++    fun setRgShake(v: Float) = edit { it[K.rgShake] = v }
++    fun setRgZoom(v: Float) = edit { it[K.rgZoom] = v }
++    fun setRgSlowMs(v: Int) = edit { it[K.rgSlowMs] = v }
++    fun setRgSlowScale(v: Float) = edit { it[K.rgSlowScale] = v }
++    fun setRgHitSparks(v: Boolean) = edit { it[K.rgHitSparks] = v }
++    fun setRgPalette(v: RgPalette) = edit { it[K.rgPalette] = v.name }
++    fun setRgHue(v: Int) = edit { it[K.rgHue] = v }
++    fun setRgSat(v: Float) = edit { it[K.rgSat] = v }
++    fun setRgBright(v: Float) = edit { it[K.rgBright] = v }
++    fun setRgBgLines(v: Boolean) = edit { it[K.rgBgLines] = v }
++    fun setRgBgDensity(v: Int) = edit { it[K.rgBgDensity] = v }
++    fun setRgBgLineW(v: Float) = edit { it[K.rgBgLineW] = v }
++    fun setRgBgContrast(v: Float) = edit { it[K.rgBgContrast] = v }
++    fun setRgBgGlow(v: Float) = edit { it[K.rgBgGlow] = v }
++    fun setRgBeatFlash(v: Float) = edit { it[K.rgBeatFlash] = v }
++    fun setRgClearBoost(v: Float) = edit { it[K.rgClearBoost] = v }
++    fun setRgLowGpu(v: Boolean) = edit { it[K.rgLowGpu] = v }
++    fun setRgMass(v: Boolean) = edit { it[K.rgMass] = v }
++    fun setRgMassTrapped(v: Float) = edit { it[K.rgMassTrapped] = v }
++    fun setRgMassFree(v: Float) = edit { it[K.rgMassFree] = v }
++    fun setRgMassBars(v: Int) = edit { it[K.rgMassBars] = v }
++    fun setRgMassReact(v: Float) = edit { it[K.rgMassReact] = v }
++    fun setRgMassSpin(v: Float) = edit { it[K.rgMassSpin] = v }
++    fun setRgMassStyle(v: RgMassStyle) = edit { it[K.rgMassStyle] = v.name }
++    fun setRgMassAlpha(v: Float) = edit { it[K.rgMassAlpha] = v }
++    fun setRgMassScale(v: Float) = edit { it[K.rgMassScale] = v }
++    fun setRgHub(v: Boolean) = edit { it[K.rgHub] = v }
++    fun setRgHubSize(v: Float) = edit { it[K.rgHubSize] = v }
++    fun setRgHubFlash(v: Float) = edit { it[K.rgHubFlash] = v }
++    fun setRgHubFill(v: Float) = edit { it[K.rgHubFill] = v }
++    fun setRgCounter(v: RgCounter) = edit { it[K.rgCounter] = v.name }
++    fun setRgCounterStart(v: Int) = edit { it[K.rgCounterStart] = v }
++    fun setRgCounterSize(v: Float) = edit { it[K.rgCounterSize] = v }
++    fun setRgCounterBold(v: Boolean) = edit { it[K.rgCounterBold] = v }
++    fun setRgCounterAlpha(v: Float) = edit { it[K.rgCounterAlpha] = v }
++    fun setRgCounterX(v: Int) = edit { it[K.rgCounterX] = v }
++    fun setRgCounterY(v: Int) = edit { it[K.rgCounterY] = v }
++    fun setRgShowMeta(v: Boolean) = edit { it[K.rgShowMeta] = v }
++    fun setRgMetaTop(v: Boolean) = edit { it[K.rgMetaTop] = v }
++    fun setRgMetaAlign(v: TlAlign) = edit { it[K.rgMetaAlign] = v.name }
++    fun setRgMetaX(v: Int) = edit { it[K.rgMetaX] = v }
++    fun setRgMetaY(v: Int) = edit { it[K.rgMetaY] = v }
++    fun setRgMetaSize(v: Float) = edit { it[K.rgMetaSize] = v }
++    fun setRgCoverSize(v: Float) = edit { it[K.rgCoverSize] = v }
++    fun setRgShowArtist(v: Boolean) = edit { it[K.rgShowArtist] = v }
++    fun setRgTag(v: Boolean) = edit { it[K.rgTag] = v }
++    fun setRgPlan(v: Boolean) = edit { it[K.rgPlan] = v }
++    fun setRingsPlayer(v: Boolean) = edit { it[K.ringsPlayer] = v; if (v) { it[K.inkPlayer] = false; it[K.timelinePlayer] = false } }
 +    fun setPhoneFrame(v: Boolean) = edit { it[K.phoneFrame] = v }
 +    fun setPhoneFrameSide(v: PhoneSide) = edit { it[K.phoneFrameSide] = v.name }
 +    fun setPhoneFrameCorner(v: Int) = edit { it[K.phoneFrameCorner] = v }
@@ -901,138 +1256,122 @@ index bb89434..c1b5fb5 100644
      fun setTransportStyle(v: TransportStyle) = edit { it[K.transportStyle] = v.name }
      fun setCoverSize(v: CoverSize) = edit { it[K.coverSize] = v.name }
      fun setScrubberStyle(v: ScrubberStyle) = edit { it[K.scrubberStyle] = v.name }
-diff --git a/app/src/main/java/com/prism/music/playback/MuffleProcessor.kt b/app/src/main/java/com/prism/music/playback/MuffleProcessor.kt
+diff --git a/app/src/main/java/com/prism/music/playback/MuffleFilter.kt b/app/src/main/java/com/prism/music/playback/MuffleFilter.kt
 new file mode 100644
-index 0000000..215aab1
+index 0000000..67dff54
 --- /dev/null
-+++ b/app/src/main/java/com/prism/music/playback/MuffleProcessor.kt
-@@ -0,0 +1,107 @@
++++ b/app/src/main/java/com/prism/music/playback/MuffleFilter.kt
+@@ -0,0 +1,100 @@
 +package com.prism.music.playback
 +
-+import androidx.media3.common.C
-+import androidx.media3.common.audio.AudioProcessor
-+import androidx.media3.common.audio.BaseAudioProcessor
-+import androidx.media3.common.util.UnstableApi
-+import java.nio.ByteBuffer
 +import kotlin.math.PI
 +import kotlin.math.cos
-+import kotlin.math.roundToInt
++import kotlin.math.exp
++import kotlin.math.ln
++import kotlin.math.min
++import kotlin.math.pow
 +import kotlin.math.sin
 +
 +/**
-+ * My fork: the Ring Escape player's muffle. While [muffled] is on, the music is low-passed (two 12 dB Butterworth stages, 24 dB per
-+ * octave, at [cutoffHz]) as if heard through a wall; the moment it goes off, the sound is fully clear again (8 ms), and it closes
-+ * again over [releaseMs]. That is how the reference videos behave: opening is instant, closing eases in over about 80 ms. With
-+ * [muffled] off and the filter faded out, the sound passes through untouched.
++ * My fork: the "behind a wall" sound of the Rings player. A low-pass filter (one or two sections: 12 or 24 dB per
++ * octave) whose cutoff glides to its target through the pitch scale (so a glide sounds even), plus a gain that glides
++ * with it. With the cutoff all the way open and no gain change it does nothing at all ([isOpen]: the caller skips it).
++ * No Android in here, so it can be tested on a laptop.
 + */
-+@UnstableApi
-+class MuffleProcessor : BaseAudioProcessor() {
-+    companion object {
-+        @Volatile var muffled = false
-+        @Volatile var cutoffHz = 2700f
-+        @Volatile var releaseMs = 80
-+    }
-+
++class MuffleFilter {
 +    private var rate = 48_000
 +    private var channels = 2
-+    private var float = false
-+    private var wet = 0.0
++    // Two sections × channels, each with two memories.
++    private var z = DoubleArray(0)
 +
-+    // One biquad low-pass (RBJ, Q = 1/sqrt2), used twice in a row; its memory per channel and stage.
-+    private var b0 = 0.0; private var b1 = 0.0; private var b2 = 0.0; private var a1 = 0.0; private var a2 = 0.0
-+    private var designedFor = 0f
-+    private var z = Array(2) { DoubleArray(4) }
++    private var logCut = ln(OPEN_HZ)
++    private var gainDb = 0.0
++    @Volatile private var tLogCut = ln(OPEN_HZ)
++    @Volatile private var tGainDb = 0.0
++    @Volatile private var rampMs = 150f
++    @Volatile var steep = true
 +
-+    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
-+        val enc = inputAudioFormat.encoding
-+        if (enc != C.ENCODING_PCM_16BIT && enc != C.ENCODING_PCM_FLOAT) return AudioProcessor.AudioFormat.NOT_SET
-+        rate = inputAudioFormat.sampleRate
-+        channels = inputAudioFormat.channelCount
-+        float = enc == C.ENCODING_PCM_FLOAT
-+        z = Array(channels) { DoubleArray(4) }
-+        designedFor = 0f
-+        wet = 0.0
-+        return inputAudioFormat
++    private val b0 = DoubleArray(2); private val b1 = DoubleArray(2); private val b2 = DoubleArray(2)
++    private val a1 = DoubleArray(2); private val a2 = DoubleArray(2)
++    private var gainLin = 1.0
++    private var sinceCoef = 0
++
++    fun configure(sampleRate: Int, channelCount: Int) {
++        rate = sampleRate.coerceAtLeast(8_000); channels = channelCount.coerceAtLeast(1)
++        z = DoubleArray(2 * 2 * channels)
++        sinceCoef = 0
 +    }
 +
-+    private fun design(fc: Double) {
-+        val w0 = 2.0 * PI * fc / rate
-+        val c = cos(w0)
-+        val alpha = sin(w0) / (2.0 * 0.70710678)
-+        val a0 = 1.0 + alpha
-+        b0 = (1.0 - c) / 2.0 / a0
-+        b1 = (1.0 - c) / a0
-+        b2 = b0
-+        a1 = -2.0 * c / a0
-+        a2 = (1.0 - alpha) / a0
++    /** Clears the filters' memory (a seek, a new song): the cutoff and gain stay where they are. */
++    fun clearState() { java.util.Arrays.fill(z, 0.0) }
++
++    /** Any thread. Cutoff at or above [OPEN_HZ]-ish means open. */
++    fun set(cutoffHz: Float, gainDb: Float, rampMs: Float) {
++        tLogCut = ln(if (cutoffHz >= 19_000f) OPEN_HZ else cutoffHz.toDouble().coerceIn(60.0, OPEN_HZ))
++        tGainDb = gainDb.toDouble().coerceIn(-30.0, 12.0)
++        this.rampMs = rampMs.coerceIn(5f, 5_000f)
 +    }
 +
-+    override fun queueInput(inputBuffer: ByteBuffer) {
-+        val bytes = inputBuffer.remaining()
-+        if (bytes == 0) return
-+        val target = if (muffled) 1.0 else 0.0
-+        if (wet == 0.0 && target == 0.0) {
-+            for (s in z) java.util.Arrays.fill(s, 0.0)
-+            replaceOutputBuffer(bytes).put(inputBuffer).flip()
-+            return
-+        }
-+        val fc = cutoffHz.coerceIn(300f, (rate / 2.2f))
-+        if (fc != designedFor) { design(fc.toDouble()); designedFor = fc }
-+        val closeStep = 1.0 / (releaseMs.coerceAtLeast(5) / 1000.0 * rate)
-+        val openStep = 1.0 / (0.008 * rate)
-+        val out = replaceOutputBuffer(bytes)
-+        val frameBytes = (if (float) 4 else 2) * channels
-+        val frames = bytes / frameBytes
++    /** True when there is nothing to do: fully open and no gain. */
++    val isOpen: Boolean get() = logCut >= ln(19_000.0) && tLogCut >= ln(19_000.0) && kotlin.math.abs(gainDb) < 0.02 && kotlin.math.abs(tGainDb) < 0.02
++
++    /** Filters [frames] interleaved frames of [buf] (floats, −1..1) in place. */
++    fun process(buf: FloatArray, frames: Int) {
++        if (z.size != 2 * 2 * channels) z = DoubleArray(2 * 2 * channels)
++        // About 95% of the way in [rampMs]: tau = ramp / 3.
++        val k = 1.0 - exp(-1.0 / (rate * (rampMs / 1000.0) / 3.0))
++        val tc = tLogCut; val tg = tGainDb
++        val sections = if (steep) 2 else 1
++        var i = 0
 +        for (f in 0 until frames) {
-+            wet = if (target > wet) minOf(target, wet + closeStep) else maxOf(target, wet - openStep)
-+            for (ch in 0 until channels) {
-+                val x = if (float) inputBuffer.float.toDouble() else inputBuffer.short / 32768.0
-+                val s = z[ch]
-+                // Stage one.
-+                val o1 = b0 * x + s[0]
-+                s[0] = b1 * x - a1 * o1 + s[1]
-+                s[1] = b2 * x - a2 * o1
-+                // Stage two.
-+                val o2 = b0 * o1 + s[2]
-+                s[2] = b1 * o1 - a1 * o2 + s[3]
-+                s[3] = b2 * o1 - a2 * o2
-+                val y = x * (1.0 - wet) + o2 * wet
-+                if (float) out.putFloat(y.toFloat())
-+                else out.putShort((y * 32767.0).roundToInt().coerceIn(-32768, 32767).toShort())
++            logCut += (tc - logCut) * k
++            gainDb += (tg - gainDb) * k
++            if (sinceCoef-- <= 0) { updateCoefs(); sinceCoef = 15 }
++            for (c in 0 until channels) {
++                var x = buf[i].toDouble()
++                for (s in 0 until sections) {
++                    val zi = (s * channels + c) * 2
++                    val y = b0[s] * x + z[zi]
++                    z[zi] = b1[s] * x - a1[s] * y + z[zi + 1]
++                    z[zi + 1] = b2[s] * x - a2[s] * y
++                    x = y
++                }
++                buf[i] = (x * gainLin).toFloat()
++                i++
 +            }
 +        }
-+        inputBuffer.position(inputBuffer.limit())
-+        out.flip()
 +    }
 +
-+    override fun onFlush() {
-+        for (s in z) java.util.Arrays.fill(s, 0.0)
++    private fun updateCoefs() {
++        val fc = min(exp(logCut), rate * 0.45)
++        val w0 = 2.0 * PI * fc / rate
++        val cw = cos(w0); val sw = sin(w0)
++        // Butterworth: one section Q 0.7071 (12 dB), two sections Q 0.5412 and 1.3066 (24 dB).
++        val qs = if (steep) doubleArrayOf(0.5412, 1.3066) else doubleArrayOf(0.7071, 0.7071)
++        for (s in 0 until 2) {
++            val alpha = sw / (2.0 * qs[s])
++            val a0 = 1.0 + alpha
++            b0[s] = (1.0 - cw) / 2.0 / a0; b1[s] = (1.0 - cw) / a0; b2[s] = b0[s]
++            a1[s] = -2.0 * cw / a0; a2[s] = (1.0 - alpha) / a0
++        }
++        gainLin = 10.0.pow(gainDb / 20.0)
 +    }
 +
-+    override fun onReset() {
-+        for (s in z) java.util.Arrays.fill(s, 0.0)
-+        wet = 0.0
++    companion object {
++        /** What "all the way open" is inside: well above hearing, so the filter does nothing audible on the way there. */
++        const val OPEN_HZ = 24_000.0
 +    }
 +}
 diff --git a/app/src/main/java/com/prism/music/playback/PlaybackService.kt b/app/src/main/java/com/prism/music/playback/PlaybackService.kt
-index 1c04fcd..bcbeb8b 100644
+index 1c04fcd..80c2b27 100644
 --- a/app/src/main/java/com/prism/music/playback/PlaybackService.kt
 +++ b/app/src/main/java/com/prism/music/playback/PlaybackService.kt
-@@ -133,6 +133,8 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
-      */
-     private val transitionFx = TransitionFx(shiftMs = { edges.skippedMs })
-     private val spatial = SpatialAudioProcessor()
-+    /** My fork: the Ring Escape player's muffle (a low-pass it switches on and off); passes the sound through untouched otherwise. */
-+    private val muffle = MuffleProcessor()
-     /** "Pause when muted" (#157). */
-     private val muteWatch by lazy { MuteWatch(this, player) { c.settings.current.behavior.pauseOnMute } }
-     /** "Pause when face down" (1.8.5): made only while the setting is on ([faceDownSetting]); null otherwise. */
-@@ -243,7 +245,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
+@@ -243,7 +243,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
                      // was left out (#210).
                      .setAudioProcessorChain(
                          EdgeSilenceProcessor.Chain(
 -                            edges, listOfNotNull(vocals, edges, transitionFx, headphoneEq, spatial, normalizer, mainLevel, mainTap, androidx.media3.exoplayer.audio.TeeAudioProcessor(VisualizerTap)).toTypedArray(),
-+                            edges, listOfNotNull(vocals, edges, transitionFx, headphoneEq, spatial, muffle, normalizer, mainLevel, mainTap, androidx.media3.exoplayer.audio.TeeAudioProcessor(VisualizerTap)).toTypedArray(),
++                            edges, listOfNotNull(vocals, edges, transitionFx, headphoneEq, spatial, normalizer, RingsMuffle.processor, mainLevel, mainTap, androidx.media3.exoplayer.audio.TeeAudioProcessor(VisualizerTap)).toTypedArray(),
                          )
                      )
                      .build()
@@ -1077,6 +1416,75 @@ index 3f58f07..358ce30 100644
          refresh()
          if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) _jumps.value++
      }
+diff --git a/app/src/main/java/com/prism/music/playback/RingsMuffleProcessor.kt b/app/src/main/java/com/prism/music/playback/RingsMuffleProcessor.kt
+new file mode 100644
+index 0000000..2d75e6f
+--- /dev/null
++++ b/app/src/main/java/com/prism/music/playback/RingsMuffleProcessor.kt
+@@ -0,0 +1,63 @@
++package com.prism.music.playback
++
++import androidx.media3.common.C
++import androidx.media3.common.audio.AudioProcessor
++import androidx.media3.common.audio.BaseAudioProcessor
++import androidx.media3.common.util.UnstableApi
++import java.nio.ByteBuffer
++import kotlin.math.roundToInt
++
++/**
++ * My fork: the Rings player's muffle, as a link in Prism's audio chain (after the normalizer, so what the visualizer
++ * and the speaker get is muffled alike). While the Rings player is not on screen it is open and passes the sound
++ * straight through untouched, the same way [ParametricEqProcessor] does with no profile.
++ */
++@UnstableApi
++class RingsMuffleProcessor : BaseAudioProcessor() {
++    internal val filter = MuffleFilter()
++    private var float = false
++    private var scratch = FloatArray(0)
++
++    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
++        val enc = inputAudioFormat.encoding
++        if (enc != C.ENCODING_PCM_16BIT && enc != C.ENCODING_PCM_FLOAT) return AudioProcessor.AudioFormat.NOT_SET
++        float = enc == C.ENCODING_PCM_FLOAT
++        filter.configure(inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
++        return inputAudioFormat
++    }
++
++    override fun queueInput(inputBuffer: ByteBuffer) {
++        val bytes = inputBuffer.remaining()
++        if (bytes == 0) return
++        if (filter.isOpen) {
++            replaceOutputBuffer(bytes).put(inputBuffer).flip()
++            return
++        }
++        val samples = bytes / (if (float) 4 else 2)
++        if (scratch.size < samples) scratch = FloatArray(samples)
++        for (i in 0 until samples) scratch[i] = if (float) inputBuffer.float else inputBuffer.short / 32768f
++        filter.process(scratch, samples / inputAudioFormat.channelCount)
++        val out = replaceOutputBuffer(bytes)
++        for (i in 0 until samples) {
++            if (float) out.putFloat(scratch[i])
++            else out.putShort((scratch[i] * 32767f).roundToInt().coerceIn(-32768, 32767).toShort())
++        }
++        inputBuffer.position(inputBuffer.limit())
++        out.flip()
++    }
++
++    override fun onFlush() { filter.clearState() }
++    override fun onReset() { filter.clearState() }
++}
++
++/** The one muffle in Prism's audio chain; the Rings player sets it every frame, and lets go of it when it leaves. */
++@androidx.annotation.OptIn(UnstableApi::class)
++object RingsMuffle {
++    val processor = RingsMuffleProcessor()
++
++    fun set(cutoffHz: Float, gainDb: Float, rampMs: Float) = processor.filter.set(cutoffHz, gainDb, rampMs)
++    fun steep(v: Boolean) { processor.filter.steep = v }
++
++    /** Back to untouched sound (the player was closed, or the Rings player turned off). */
++    fun release() = processor.filter.set(20_000f, 0f, 250f)
++}
 diff --git a/app/src/main/java/com/prism/music/ui/components/SystemBars.kt b/app/src/main/java/com/prism/music/ui/components/SystemBars.kt
 index 4003e67..d7eb89b 100644
 --- a/app/src/main/java/com/prism/music/ui/components/SystemBars.kt
@@ -2690,7 +3098,7 @@ index 87b6225..6e8fc95 100644
  }
  
 diff --git a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
-index 932a5bc..9ca757b 100644
+index 932a5bc..5861d17 100644
 --- a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 @@ -396,6 +396,35 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
@@ -2757,10 +3165,10 @@ index 932a5bc..9ca757b 100644
 +            settings.player.inkReveal, settings.player.inkRevealMs, settings.player.inkCoverFade, settings.player,
 +            onTogglePlay = { pc.togglePlay() }, dismissGesture = dismissGesture,
 +            coverSwipe = sideSwipe(false), copyDesc = settings.player.copyDescButton,
-+        ) else if (settings.player.ringPlayer) RingPlayerContent(
-+            song, lyricsState, artUrl, settings.player, isPlaying,
++        ) else if (settings.player.ringsPlayer) RingsPlayerContent(
++            song, artUrl, settings.player, isPlaying,
 +            onTogglePlay = { pc.togglePlay() }, dismissGesture = dismissGesture,
-+            coverSwipe = sideSwipe(false), copyDesc = settings.player.copyDescButton,
++            coverSwipe = sideSwipe(false),
 +        ) else if (settings.player.timelinePlayer) TimelinePlayerContent(
 +            song, lyricsState, artUrl, settings.player, isPlaying,
 +            onTogglePlay = { pc.togglePlay() }, dismissGesture = dismissGesture,
@@ -3113,24 +3521,607 @@ index 5bea501..ada1379 100644
                      scaleX = g; scaleY = g
                      transformOrigin = TransformOrigin(if (centred) 0.5f else 0f, 0.5f)
                      this.alpha = alpha * swell
-diff --git a/app/src/main/java/com/prism/music/ui/player/RingPlayer.kt b/app/src/main/java/com/prism/music/ui/player/RingPlayer.kt
+diff --git a/app/src/main/java/com/prism/music/ui/player/RingsCore.kt b/app/src/main/java/com/prism/music/ui/player/RingsCore.kt
 new file mode 100644
-index 0000000..3e62413
+index 0000000..ec9c28c
 --- /dev/null
-+++ b/app/src/main/java/com/prism/music/ui/player/RingPlayer.kt
-@@ -0,0 +1,611 @@
++++ b/app/src/main/java/com/prism/music/ui/player/RingsCore.kt
+@@ -0,0 +1,583 @@
++package com.prism.music.ui.player
++
++import kotlin.math.PI
++import kotlin.math.abs
++import kotlin.math.cos
++import kotlin.math.hypot
++import kotlin.math.max
++import kotlin.math.min
++import kotlin.math.pow
++import kotlin.math.roundToInt
++import kotlin.math.roundToLong
++import kotlin.math.sin
++import kotlin.math.sqrt
++
++/*
++ * My fork: the Rings player's brains, with nothing from Android in it (so it can be run and tested on a laptop):
++ *   RingsSchedule: when each ring breaks, from the song's length, best part and "Most replayed" curve.
++ *   RingsDirector: where in that plan the song is now.
++ *   RingsAudio:    how muffled the music should be for that place in the plan.
++ *   RingsEngine:   the ball, the rings, the sparks and the shards (RingsPlayer.kt only draws what this holds).
++ */
++
++// ============================================================================================ the plan
++
++/** One round: the rings close in at [trapFromMs] and break one by one at [breaks]; the last break lets the ball out. */
++data class RingsWave(val trapFromMs: Long, val breaks: List<Long>)
++
++/** Everything the plan is made from. [mode]: 0 build-up, 1 even, 2 most replayed. */
++class RingsPlan(
++    val durationMs: Long,
++    val bestMs: Long?,
++    val heat: List<Float>?,
++    val heatSegMs: Long,
++    val mode: Int,
++    val rings: Int,
++    val introMs: Long,
++    val finalOffsetMs: Long,
++    val fallbackPct: Int,
++    val minGapMs: Long,
++    val accel: Float,
++    val useBest: Boolean,
++    val retrap: Boolean,
++    val retrapDelayMs: Long,
++    val secondRings: Int,
++)
++
++object RingsSchedule {
++    /** The last break never comes in the final seconds: the clear sound needs a little song to be heard in. */
++    const val TAIL_MS = 4_000L
++
++    fun build(p: RingsPlan): List<RingsWave> {
++        val dur = if (p.durationMs > 0) p.durationMs else 180_000L
++        val last = (dur - TAIL_MS).coerceAtLeast(3_000L)
++        val aim = (if (p.useBest && p.bestMs != null) p.bestMs else dur * p.fallbackPct / 100) + p.finalOffsetMs
++        val finalT = aim.coerceIn(2_000L, last)
++        val gap = p.minGapMs.coerceAtLeast(300L)
++        val intro = min(p.introMs, finalT)
++        // As many rings as fit between the first break and the last.
++        var n = p.rings.coerceAtLeast(1)
++        while (n > 1 && intro + (n - 1) * gap > finalT) n--
++        val times = when {
++            n == 1 -> mutableListOf(finalT)
++            p.mode == 2 && p.heat != null -> heatTimes(p, n, intro, finalT, gap)
++            else -> spread(n, intro, finalT, if (p.mode == 1) 1f else p.accel).toMutableList()
++        }
++        fixGaps(times, intro, gap, finalT)
++        val waves = mutableListOf(RingsWave(0L, times.toList()))
++
++        if (p.retrap) {
++            val trap2 = finalT + p.retrapDelayMs
++            if (last - trap2 >= 20_000L) {
++                val m0 = p.secondRings.coerceAtLeast(1)
++                val intro2 = trap2 + 3_000L
++                var m = m0
++                val hot = p.heat?.let { hotMoments(it, p.heatSegMs, intro2 + (m0 - 1) * gap, last, 1, gap).firstOrNull() }
++                val end = (hot ?: (trap2 + (last - trap2) * 85 / 100)).coerceIn(intro2, last)
++                while (m > 1 && intro2 + (m - 1) * gap > end) m--
++                val t2 = if (m == 1) mutableListOf(end) else spread(m, intro2, end, p.accel).toMutableList()
++                fixGaps(t2, intro2, gap, end)
++                waves += RingsWave(trap2, t2.toList())
++            }
++        }
++        return waves
++    }
++
++    /** [n] times from [intro] to [finalT]; [accel] 1 = even, above 1 = closer and closer together toward the end. */
++    fun spread(n: Int, intro: Long, finalT: Long, accel: Float): List<Long> {
++        if (n == 1) return listOf(finalT)
++        return List(n) { k ->
++            val u = k.toDouble() / (n - 1)
++            val f = 1.0 - (1.0 - u).pow(accel.toDouble().coerceAtLeast(1.0))
++            (intro + (finalT - intro) * f).roundToLong()
++        }
++    }
++
++    private fun heatTimes(p: RingsPlan, n: Int, intro: Long, finalT: Long, gap: Long): MutableList<Long> {
++        val moments = hotMoments(p.heat!!, p.heatSegMs, intro, finalT - gap, n - 1, gap)
++        val base = spread(n, intro, finalT, p.accel)
++        val extra = base.dropLast(1).filter { t -> moments.none { abs(it - t) < gap } }.take((n - 1 - moments.size).coerceAtLeast(0))
++        return (moments + extra + finalT).sorted().toMutableList()
++    }
++
++    /** Keeps the times in order, [gap] apart, the first no sooner than [intro] and the last exactly [finalT]. */
++    private fun fixGaps(t: MutableList<Long>, intro: Long, gap: Long, finalT: Long) {
++        if (t.isEmpty()) return
++        t[0] = max(t[0], intro)
++        for (i in 1 until t.size) t[i] = max(t[i], t[i - 1] + gap)
++        t[t.lastIndex] = finalT
++        for (i in t.size - 2 downTo 0) t[i] = min(t[i], t[i + 1] - gap)
++    }
++
++    /**
++     * Where a song is replayed most: the biggest bumps of [heat] (YouTube's "Most replayed", 0..1 per [segMs]) above
++     * the song's own trend, between [fromMs] and [toMs], at least [minSepMs] apart, earliest first. Each time is
++     * where the bump starts to rise, so a ring breaks as the hot part begins.
++     */
++    fun hotMoments(heat: List<Float>, segMs: Long, fromMs: Long, toMs: Long, count: Int, minSepMs: Long): List<Long> {
++        val n = heat.size
++        if (n < 10 || segMs <= 0 || count <= 0 || toMs <= fromMs) return emptyList()
++        val half = max(1, (3_000.0 / segMs).roundToInt())
++        val smooth = FloatArray(n) { i ->
++            var s = 0f; var c = 0
++            for (j in max(0, i - half)..min(n - 1, i + half)) { s += heat[j]; c++ }
++            s / c
++        }
++        val wide = max(3, (45_000.0 / segMs).roundToInt())
++        val trend = FloatArray(n) { i ->
++            val w = ArrayList<Float>()
++            for (j in max(1, i - wide)..min(n - 1, i + wide)) w += smooth[j]
++            w.sort(); w[w.size / 2]
++        }
++        fun rise(i: Int) = smooth[i] / max(trend[i], 0.05f) - 1f
++        val peaks = (1 until n).filter { i ->
++            val t = i * segMs
++            t in fromMs..toMs && rise(i) > 0.03f && rise(i) >= rise(i - 1) && (i == n - 1 || rise(i) > rise(i + 1))
++        }.sortedByDescending { rise(it) }
++        val picked = ArrayList<Long>()
++        for (i in peaks) {
++            if (picked.size >= count) break
++            // Back to where the heat starts to rise: half the peak's rise above the trend.
++            var s = i
++            while (s - 1 >= 1 && rise(s - 1) >= rise(i) * 0.5f) s--
++            val t = (s * segMs).coerceIn(fromMs, toMs)
++            if (picked.none { abs(it - t) < minSepMs }) picked += t
++        }
++        return picked.sorted()
++    }
++}
++
++/** Where the song stands in the plan: which round, how many rings are broken, and when the next one breaks. */
++data class RingsState(val wave: Int, val broken: Int, val total: Int, val nextBreakMs: Long) {
++    val trapped: Boolean get() = broken < total
++}
++
++class RingsDirector(val waves: List<RingsWave>) {
++    /** A pure function of the song's position: the same position always gives the same state, so seeking just works. */
++    fun stateAt(posMs: Long): RingsState {
++        var w = 0
++        for (i in waves.indices) if (waves[i].trapFromMs <= posMs) w = i
++        val wave = waves[w]
++        var broken = 0
++        while (broken < wave.breaks.size && wave.breaks[broken] <= posMs) broken++
++        return RingsState(w, broken, wave.breaks.size, if (broken < wave.breaks.size) wave.breaks[broken] else -1L)
++    }
++}
++
++// ============================================================================================ the sound
++
++class MuffleCfg(
++    val on: Boolean,
++    /** True: the sound opens a little with every ring. False: it opens only when the last ring breaks. */
++    val steps: Boolean,
++    val hz: Float,
++    val stepHz: Float,
++    val clearHz: Float,
++    val dipDb: Float,
++)
++
++class MuffleTarget(val cutoffHz: Float, val gainDb: Float)
++
++object RingsAudio {
++    fun target(c: MuffleCfg, s: RingsState): MuffleTarget {
++        if (!c.on || !s.trapped) return MuffleTarget(c.clearHz, 0f)
++        val u = if (c.steps && s.total > 1) s.broken.toFloat() / (s.total - 1) else 0f
++        val cut = if (c.steps) c.hz * (c.stepHz.coerceAtLeast(c.hz) / c.hz).pow(u) else c.hz
++        return MuffleTarget(cut, -c.dipDb * (1f - 0.6f * u))
++    }
++}
++
++// ============================================================================================ the physics
++
++class RingsCfg(
++    val innerR: Float, val outerR: Float, val ballR: Float, val balls: Int,
++    val gravity: Float, val gravityDir: Int, val bounce: Float, val drag: Float, val beatKick: Float,
++    val minSpeed: Float, val maxSpeed: Float, val grip: Float, val hubSolid: Boolean, val hubR: Float,
++    val spinDegPerSec: Float, val spinAlt: Boolean,
++    val homing: Boolean, val homingMs: Float, val afterMode: Int,
++    val shards: Int, val sparks: Int, val hitSparks: Boolean, val shock: Boolean,
++    val flash: Float, val shake: Float, val zoom: Float, val slowMs: Float, val slowScale: Float,
++    val trail: Int, val freeze: Boolean,
++) {
++    companion object {
++        const val GRAV_DOWN = 0; const val GRAV_UP = 1; const val GRAV_TO_CENTER = 2; const val GRAV_FROM_CENTER = 3
++        const val GRAV_NONE = 4; const val GRAV_SPIN = 5
++        const val AFTER_FREE = 0; const val AFTER_RETRAP = 1; const val AFTER_EXIT = 2
++    }
++}
++
++/**
++ * Balls bouncing inside rings (world units: the biggest ring's radius is about 1, y points down). Real physics:
++ * gravity, bounce with energy loss, a turning ring dragging the ball, balls bouncing off each other. The plan decides
++ * WHEN a ring breaks ([sync]); the engine only has to make the ball be there: a moment before a break the ball is sent
++ * straight at the wall so it arrives as the ring breaks.
++ */
++class RingsEngine(var cfg: RingsCfg, seed: Long = 7L) {
++    companion object {
++        const val MAXB = 6; const val MAXT = 80; const val MAXR = 10; const val MAXP = 900; const val MAXS = 64; const val MAXSW = 4
++        private const val H = 1f / 240f
++        private const val G = 3.0f
++        const val TWO_PI = (2 * PI).toFloat()
++    }
++
++    private val rnd = java.util.Random(seed)
++    private fun rf() = rnd.nextFloat()
++
++    // --- balls
++    var nBalls = 0; private set
++    val bx = FloatArray(MAXB); val by = FloatArray(MAXB); val bvx = FloatArray(MAXB); val bvy = FloatArray(MAXB)
++    val bHue = FloatArray(MAXB)
++    val gone = BooleanArray(MAXB)
++    private val homing = BooleanArray(MAXB); private val homed = BooleanArray(MAXB)
++    val trailX = Array(MAXB) { FloatArray(MAXT) }; val trailY = Array(MAXB) { FloatArray(MAXT) }
++    val trailHead = IntArray(MAXB); val trailLen = IntArray(MAXB)
++
++    // --- rings
++    var total = 5; private set
++    var broken = 0; private set
++    var free = false; private set
++    var wave = -1; private set
++    val ringAngle = FloatArray(MAXR)
++    val ringGlow = FloatArray(MAXR)
++    /** 0..1: how close the ring that is next to break is to breaking (it flickers). */
++    var stress = 0f; private set
++    /** 0..1: the rings growing in around the ball (a new round). */
++    var grow = 1f; private set
++    var timeToBreak = Float.POSITIVE_INFINITY
++
++    // --- the look that follows what happens
++    var clarity = 0f; private set
++    private var clarityTarget = 0f
++    var flash = 0f; private set
++    var shake = 0f; private set
++    var zoom = 0f; private set
++    var hubPulse = 0f; private set
++    private var slowLeft = 0f
++    var halfW = 0.6f; var halfH = 1.2f
++    private var time = 0f
++    private var lastPos = -1L
++
++    // --- sparks (kind 0 = a spark, 1 = a dust speck)
++    val px = FloatArray(MAXP); val py = FloatArray(MAXP); val pvx = FloatArray(MAXP); val pvy = FloatArray(MAXP)
++    val plife = FloatArray(MAXP); val pmax = FloatArray(MAXP); val psize = FloatArray(MAXP); val phue = FloatArray(MAXP)
++    private var pNext = 0
++    // --- shards of a broken ring
++    val sR = FloatArray(MAXS); val sA = FloatArray(MAXS); val sSweep = FloatArray(MAXS); val sVr = FloatArray(MAXS)
++    val sVa = FloatArray(MAXS); val sLife = FloatArray(MAXS); val sMax = FloatArray(MAXS); val sRing = IntArray(MAXS)
++    private var sNext = 0
++    // --- shock rings
++    val swR = FloatArray(MAXSW); val swLife = FloatArray(MAXSW); private var swNext = 0
++
++    fun ringR(i: Int): Float = if (total <= 1) cfg.outerR else cfg.innerR + (cfg.outerR - cfg.innerR) * i / (total - 1)
++    private fun omega(i: Int): Float = Math.toRadians(cfg.spinDegPerSec.toDouble()).toFloat() * (if (cfg.spinAlt && i % 2 == 1) -1f else 1f)
++
++    // ------------------------------------------------------------------------------ following the plan
++
++    /** Brings the engine to where the plan says the song is. Call every frame with the song's position. */
++    fun sync(s: RingsState, posMs: Long) {
++        val jumped = lastPos >= 0 && abs(posMs - lastPos) > 1_500L
++        lastPos = posMs
++        if (s.wave != wave) {
++            val fresh = wave >= 0 && s.wave > wave && !jumped
++            wave = s.wave
++            rebuild(s.total, s.broken, !s.trapped, fresh)
++        } else if (jumped && (s.broken != broken || s.total != total)) {
++            rebuild(s.total, s.broken, !s.trapped, false)
++        } else if (s.broken > broken) {
++            var k = s.broken - broken
++            while (k-- > 0) breakNext(instant = k > 0)
++        } else if (s.broken < broken) {
++            rebuild(s.total, s.broken, !s.trapped, false)
++        }
++        timeToBreak = if (s.trapped && s.nextBreakMs >= 0) (s.nextBreakMs - posMs) / 1000f else Float.POSITIVE_INFINITY
++    }
++
++    /** Starts a round afresh: [broken] of [total] rings already gone; [fresh] grows the rings in around the ball. */
++    fun rebuild(total: Int, broken: Int, free: Boolean, fresh: Boolean) {
++        this.total = total.coerceIn(1, MAXR); this.broken = broken.coerceIn(0, this.total); this.free = free
++        nBalls = cfg.balls.coerceIn(1, MAXB)
++        pNext = 0; sNext = 0
++        java.util.Arrays.fill(plife, 0f); java.util.Arrays.fill(sLife, 0f); java.util.Arrays.fill(swLife, 0f)
++        for (b in 0 until nBalls) {
++            val wall = if (free) 0.5f else ringR(this.broken) - cfg.ballR
++            val a = rf() * TWO_PI
++            val r = if (free) 0.1f + rf() * 0.4f else wall * (0.15f + rf() * 0.6f)
++            bx[b] = cos(a) * r; by[b] = sin(a) * r
++            val va = rf() * TWO_PI
++            val sp = cfg.minSpeed.coerceAtLeast(0.8f) + rf() * 0.6f
++            bvx[b] = cos(va) * sp; bvy[b] = sin(va) * sp
++            bHue[b] = rf(); gone[b] = false; homing[b] = false; homed[b] = false
++            trailLen[b] = 0; trailHead[b] = 0
++        }
++        grow = if (fresh) 0f else 1f
++        clarityTarget = targetClarity()
++        if (!fresh) clarity = clarityTarget
++        stress = 0f
++    }
++
++    private fun targetClarity() = if (free) 1f else (broken.toFloat() / total) * 0.45f
++
++    /** The ring the ball is in breaks. [instant]: part of a jump through the song, so no show. */
++    fun breakNext(instant: Boolean) {
++        if (free || broken >= total) return
++        val i = broken
++        val r = ringR(i)
++        broken++
++        val last = broken >= total
++        if (last) free = true
++        clarityTarget = targetClarity()
++        for (b in 0 until nBalls) {
++            homing[b] = false; homed[b] = false
++            val d = hypot(bx[b], by[b])
++            if (d > 1e-4f) {
++                val nx = bx[b] / d; val ny = by[b] / d
++                val vr = bvx[b] * nx + bvy[b] * ny
++                val want = if (last) 2.4f else 1.3f
++                if (vr < want) { bvx[b] += nx * (want - vr); bvy[b] += ny * (want - vr) }
++            }
++        }
++        if (instant) return
++        shatter(i, r, last)
++        val k = if (last) 1.8f else 1f
++        flash = min(2.5f, flash + cfg.flash * k)
++        shake = min(3f, shake + cfg.shake * k)
++        zoom = min(1.6f, zoom + cfg.zoom * k)
++        hubPulse = 1f
++        if (cfg.slowMs > 0f) slowLeft = cfg.slowMs / 1000f * (if (last) 1.4f else 1f)
++        if (cfg.shock) { swR[swNext] = r; swLife[swNext] = 1f; swNext = (swNext + 1) % MAXSW }
++        val n = (cfg.sparks * k).toInt()
++        for (j in 0 until n) {
++            val a = rf() * TWO_PI
++            val sp = 0.4f + rf() * 2.2f
++            spawn(cos(a) * r, sin(a) * r, cos(a) * sp, sin(a) * sp, 0.5f + rf() * 0.9f, 0.5f + rf(), if (rf() < 0.35f) -1f else rf(), )
++        }
++    }
++
++    private fun shatter(ring: Int, r: Float, last: Boolean) {
++        val n = cfg.shards.coerceIn(2, 48)
++        val off = rf() * TWO_PI
++        for (j in 0 until n) {
++            val a0 = off + TWO_PI * j / n
++            val sw = TWO_PI / n * (0.55f + rf() * 0.4f)
++            val s = sNext; sNext = (sNext + 1) % MAXS
++            sR[s] = r; sA[s] = a0; sSweep[s] = sw
++            sVr[s] = (0.35f + rf() * 1.1f) * (if (last) 1.5f else 1f)
++            sVa[s] = (rf() - 0.5f) * 1.4f
++            sMax[s] = 0.9f + rf() * 0.7f; sLife[s] = sMax[s]; sRing[s] = ring
++        }
++    }
++
++    private fun spawn(x: Float, y: Float, vx: Float, vy: Float, life: Float, size: Float, hue: Float) {
++        val i = pNext; pNext = (pNext + 1) % MAXP
++        px[i] = x; py[i] = y; pvx[i] = vx; pvy[i] = vy; plife[i] = life; pmax[i] = life; psize[i] = size; phue[i] = hue
++    }
++
++    // ------------------------------------------------------------------------------ every frame
++
++    /** [dt] seconds since the last frame; [beat] 0..1 (a beat just came: its strength, else 0); [playing] false when paused. */
++    fun step(dtReal: Float, beat: Float, playing: Boolean) {
++        val dtR = dtReal.coerceIn(0f, 0.05f)
++        // Visual things that settle: always, even paused.
++        flash -= flash * (1f - exp(-dtR * 4.5f)); shake -= shake * (1f - exp(-dtR * 6f)); zoom -= zoom * (1f - exp(-dtR * 5f))
++        hubPulse -= hubPulse * (1f - exp(-dtR * 5f))
++        clarity += (clarityTarget - clarity) * (1f - exp(-dtR * (if (clarityTarget > clarity) 9f else 3f)))
++        if (grow < 1f) grow = min(1f, grow + dtR / 1.2f)
++        for (i in 0 until MAXR) ringGlow[i] -= ringGlow[i] * (1f - exp(-dtR * 6f))
++        stress = if (!free && timeToBreak.isFinite()) (1f - timeToBreak / 1.2f).coerceIn(0f, 1f) else 0f
++        for (i in 0 until MAXSW) if (swLife[i] > 0f) swLife[i] -= dtR / 0.9f
++        for (s in 0 until MAXS) if (sLife[s] > 0f) { sLife[s] -= dtR; sR[s] += sVr[s] * dtR; sA[s] += sVa[s] * dtR }
++        for (i in 0 until MAXP) if (plife[i] > 0f) {
++            plife[i] -= dtR; px[i] += pvx[i] * dtR; py[i] += pvy[i] * dtR
++            val dm = 1f - 1.6f * dtR; pvx[i] *= dm; pvy[i] *= dm
++        }
++        if (!playing && cfg.freeze) return
++
++        var dt = dtR
++        if (slowLeft > 0f) {
++            val span = (cfg.slowMs / 1000f).coerceAtLeast(0.05f)
++            val u = (slowLeft / span).coerceIn(0f, 1f)
++            dt *= cfg.slowScale + (1f - cfg.slowScale) * (1f - u)
++            slowLeft -= dtR
++        }
++        time += dt
++        for (i in 0 until total) ringAngle[i] += omega(i) * dt
++
++        // Beat: knock the balls.
++        if (beat > 0f && cfg.beatKick > 0f) for (b in 0 until nBalls) if (!gone[b] && !homing[b]) {
++            var dx = bvx[b]; var dy = bvy[b]
++            var sp = hypot(dx, dy)
++            if (sp < 1e-3f) { val a = rf() * TWO_PI; dx = cos(a); dy = sin(a); sp = 1f }
++            dx /= sp; dy /= sp
++            val imp = cfg.beatKick * beat * 1.1f
++            bvx[b] += dx * imp - dy * imp * 0.25f * (rf() - 0.5f) * 2f
++            bvy[b] += dy * imp + dx * imp * 0.25f * (rf() - 0.5f) * 2f
++        }
++
++        // Aim at the wall a moment before a break.
++        if (cfg.homing && !free && broken < total && timeToBreak.isFinite() && timeToBreak <= cfg.homingMs / 1000f) {
++            for (b in 0 until nBalls) if (!homed[b] && !gone[b]) startHoming(b, timeToBreak)
++        }
++
++        var left = dt
++        var steps = 0
++        while (left > 1e-6f && steps < 40) {
++            val h = min(H, left); left -= h; steps++
++            substep(h)
++        }
++
++        // Keep it lively (and under the speed limit).
++        for (b in 0 until nBalls) if (!gone[b] && !homing[b]) {
++            val sp = hypot(bvx[b], bvy[b])
++            if (sp > cfg.maxSpeed) { val f = cfg.maxSpeed / sp; bvx[b] *= f; bvy[b] *= f }
++            else if (sp < cfg.minSpeed && cfg.minSpeed > 0f) {
++                if (sp < 1e-3f) { val a = rf() * TWO_PI; bvx[b] = cos(a) * 0.2f; bvy[b] = sin(a) * 0.2f }
++                else { val f = 1f + (cfg.minSpeed / sp - 1f) * min(1f, 3f * dtR); bvx[b] *= f; bvy[b] *= f }
++            }
++        }
++        // Trails.
++        val keep = cfg.trail.coerceIn(0, MAXT)
++        for (b in 0 until nBalls) {
++            if (keep == 0 || gone[b]) { trailLen[b] = 0; continue }
++            val hd = (trailHead[b] + 1) % MAXT
++            trailHead[b] = hd; trailX[b][hd] = bx[b]; trailY[b][hd] = by[b]
++            trailLen[b] = min(keep, trailLen[b] + 1)
++        }
++    }
++
++    private fun exp(x: Float) = kotlin.math.exp(x)
++
++    private fun startHoming(b: Int, tt: Float) {
++        val wall = ringR(broken) - cfg.ballR
++        var dx = bvx[b]; var dy = bvy[b]
++        var sp = hypot(dx, dy)
++        if (sp < 0.25f) { dx = bx[b]; dy = by[b]; sp = hypot(dx, dy); if (sp < 1e-3f) { dx = 1f; dy = 0f; sp = 1f } }
++        dx /= sp; dy /= sp
++        val pb = bx[b] * dx + by[b] * dy
++        val c = bx[b] * bx[b] + by[b] * by[b] - wall * wall
++        val disc = pb * pb - c
++        if (disc <= 0f) { dx = bx[b]; dy = by[b]; val l = hypot(dx, dy).coerceAtLeast(1e-3f); dx /= l; dy /= l }
++        val pb2 = bx[b] * dx + by[b] * dy
++        val disc2 = pb2 * pb2 - c
++        val t = if (disc2 > 0f) -pb2 + sqrt(disc2) else 0.2f
++        val need = t / max(tt, 0.12f)
++        // Too close to the wall to arrive on time at a sensible speed: wait a little (it is asked again next frame),
++        // or it would hit the wall early and bounce away before the break.
++        if (need < 0.6f && tt > 0.2f) return
++        val speed = need.coerceIn(0.6f, cfg.maxSpeed * 1.5f)
++        bvx[b] = dx * speed; bvy[b] = dy * speed
++        homing[b] = true; homed[b] = true
++    }
++
++    private fun substep(h: Float) {
++        val gm = cfg.gravity * G
++        val spinA = time * 0.8f
++        for (b in 0 until nBalls) {
++            if (gone[b]) continue
++            var ax = 0f; var ay = 0f
++            if (!homing[b]) {
++                when (cfg.gravityDir) {
++                    RingsCfg.GRAV_DOWN -> ay = gm
++                    RingsCfg.GRAV_UP -> ay = -gm
++                    RingsCfg.GRAV_TO_CENTER -> { val d = hypot(bx[b], by[b]).coerceAtLeast(1e-3f); ax = -bx[b] / d * gm; ay = -by[b] / d * gm }
++                    RingsCfg.GRAV_FROM_CENTER -> { val d = hypot(bx[b], by[b]).coerceAtLeast(1e-3f); ax = bx[b] / d * gm; ay = by[b] / d * gm }
++                    RingsCfg.GRAV_SPIN -> { ax = cos(spinA) * gm; ay = sin(spinA) * gm }
++                    else -> {}
++                }
++            }
++            bvx[b] += ax * h; bvy[b] += ay * h
++            if (cfg.drag > 0f && !homing[b]) { val f = exp(-cfg.drag * h); bvx[b] *= f; bvy[b] *= f }
++            bx[b] += bvx[b] * h; by[b] += bvy[b] * h
++            collideWall(b)
++            if (cfg.hubSolid && !free) collideHub(b)
++        }
++        if (nBalls > 1) collideBalls()
++    }
++
++    private fun collideWall(b: Int) {
++        if (!free && broken < total) {
++            val R = ringR(broken) - cfg.ballR
++            val d = hypot(bx[b], by[b])
++            if (d > R && d > 1e-5f) {
++                val nx = bx[b] / d; val ny = by[b] / d
++                bx[b] = nx * R; by[b] = ny * R
++                val vn = bvx[b] * nx + bvy[b] * ny
++                if (vn > 0f) {
++                    val e = cfg.bounce
++                    bvx[b] -= (1f + e) * vn * nx; bvy[b] -= (1f + e) * vn * ny
++                    if (cfg.grip > 0f) {
++                        val wv = omega(broken) * ringR(broken)
++                        val tx = -ny; val ty = nx
++                        val vt = bvx[b] * tx + bvy[b] * ty
++                        val dv = (wv - vt) * cfg.grip
++                        bvx[b] += dv * tx; bvy[b] += dv * ty
++                    }
++                    homing[b] = false
++                    hit(b, vn, bx[b], by[b], nx, ny, broken)
++                }
++            }
++            return
++        }
++        // Free: the screen's edges (or off the screen for good).
++        if (cfg.afterMode == RingsCfg.AFTER_EXIT) {
++            if (hypot(bx[b], by[b]) > 2.8f) gone[b] = true
++            return
++        }
++        val lx = halfW - cfg.ballR; val ly = halfH - cfg.ballR
++        val e = max(cfg.bounce, 0.8f)
++        if (bx[b] > lx) { bx[b] = lx; if (bvx[b] > 0) { val v = bvx[b]; bvx[b] = -v * e; hit(b, v, bx[b], by[b], 1f, 0f, -1) } }
++        else if (bx[b] < -lx) { bx[b] = -lx; if (bvx[b] < 0) { val v = -bvx[b]; bvx[b] = v * e; hit(b, v, bx[b], by[b], -1f, 0f, -1) } }
++        if (by[b] > ly) { by[b] = ly; if (bvy[b] > 0) { val v = bvy[b]; bvy[b] = -v * e; hit(b, v, bx[b], by[b], 0f, 1f, -1) } }
++        else if (by[b] < -ly) { by[b] = -ly; if (bvy[b] < 0) { val v = -bvy[b]; bvy[b] = v * e; hit(b, v, bx[b], by[b], 0f, -1f, -1) } }
++    }
++
++    private fun collideHub(b: Int) {
++        val lim = cfg.hubR + cfg.ballR
++        val d = hypot(bx[b], by[b])
++        if (d < lim && d > 1e-5f) {
++            val nx = bx[b] / d; val ny = by[b] / d
++            bx[b] = nx * lim; by[b] = ny * lim
++            val vn = bvx[b] * nx + bvy[b] * ny
++            if (vn < 0f) {
++                bvx[b] -= (1f + cfg.bounce) * vn * nx; bvy[b] -= (1f + cfg.bounce) * vn * ny
++                hit(b, -vn, bx[b], by[b], -nx, -ny, -1)
++            }
++        }
++    }
++
++    private fun collideBalls() {
++        val r2 = cfg.ballR * 2f
++        for (a in 0 until nBalls) for (c in a + 1 until nBalls) {
++            if (gone[a] || gone[c]) continue
++            val dx = bx[c] - bx[a]; val dy = by[c] - by[a]
++            val d = hypot(dx, dy)
++            if (d < r2 && d > 1e-5f) {
++                val nx = dx / d; val ny = dy / d
++                val push = (r2 - d) / 2f
++                bx[a] -= nx * push; by[a] -= ny * push; bx[c] += nx * push; by[c] += ny * push
++                val vr = (bvx[c] - bvx[a]) * nx + (bvy[c] - bvy[a]) * ny
++                if (vr < 0f) {
++                    val j = -(1f + cfg.bounce) * vr / 2f
++                    bvx[a] -= j * nx; bvy[a] -= j * ny; bvx[c] += j * nx; bvy[c] += j * ny
++                    bHue[a] = (bHue[a] + 0.13f) % 1f; bHue[c] = (bHue[c] + 0.13f) % 1f
++                }
++            }
++        }
++    }
++
++    private fun hit(b: Int, speed: Float, x: Float, y: Float, nx: Float, ny: Float, ring: Int) {
++        if (speed < 0.3f) return
++        bHue[b] = (bHue[b] + 0.17f + rf() * 0.1f) % 1f
++        if (ring in 0 until MAXR) ringGlow[ring] = min(1f, ringGlow[ring] + speed * 0.35f)
++        if (cfg.hitSparks) {
++            val n = (speed * 5f).toInt().coerceIn(2, 14)
++            for (j in 0 until n) {
++                val tangent = (rf() - 0.5f) * 2f
++                val sp = 0.3f + rf() * speed * 0.5f
++                spawn(x, y, -nx * sp * 0.5f + -ny * tangent * sp, -ny * sp * 0.5f + nx * tangent * sp, 0.25f + rf() * 0.45f, 0.35f + rf() * 0.6f, bHue[b])
++            }
++        }
++    }
++
++    /** How far the ball [b] is from the wall it will hit (for tests and the break plan check). */
++    fun gapToWall(b: Int): Float = if (free || broken >= total) Float.NaN else ringR(broken) - cfg.ballR - hypot(bx[b], by[b])
++}
+diff --git a/app/src/main/java/com/prism/music/ui/player/RingsPlayer.kt b/app/src/main/java/com/prism/music/ui/player/RingsPlayer.kt
+new file mode 100644
+index 0000000..f6a9f2c
+--- /dev/null
++++ b/app/src/main/java/com/prism/music/ui/player/RingsPlayer.kt
+@@ -0,0 +1,623 @@
 +package com.prism.music.ui.player
 +
 +import android.graphics.Bitmap
-+import androidx.compose.animation.animateColorAsState
-+import androidx.compose.animation.core.animateFloatAsState
-+import androidx.compose.animation.core.tween
 +import androidx.compose.foundation.Canvas
 +import androidx.compose.foundation.Image
 +import androidx.compose.foundation.background
-+import androidx.compose.foundation.border
-+import androidx.compose.foundation.gestures.awaitEachGesture
-+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 +import androidx.compose.foundation.gestures.detectTapGestures
 +import androidx.compose.foundation.layout.Arrangement
 +import androidx.compose.foundation.layout.Box
@@ -3139,600 +4130,618 @@ index 0000000..3e62413
 +import androidx.compose.foundation.layout.Row
 +import androidx.compose.foundation.layout.Spacer
 +import androidx.compose.foundation.layout.fillMaxSize
-+import androidx.compose.foundation.layout.fillMaxWidth
-+import androidx.compose.foundation.layout.height
 +import androidx.compose.foundation.layout.offset
 +import androidx.compose.foundation.layout.padding
 +import androidx.compose.foundation.layout.size
 +import androidx.compose.foundation.layout.statusBarsPadding
 +import androidx.compose.foundation.layout.width
-+import androidx.compose.foundation.layout.wrapContentWidth
 +import androidx.compose.foundation.shape.RoundedCornerShape
 +import androidx.compose.material3.Text
 +import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
 +import androidx.compose.runtime.LaunchedEffect
-+import androidx.compose.runtime.State
 +import androidx.compose.runtime.collectAsState
-+import androidx.compose.runtime.derivedStateOf
 +import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableFloatStateOf
-+import androidx.compose.runtime.mutableIntStateOf
 +import androidx.compose.runtime.mutableLongStateOf
 +import androidx.compose.runtime.mutableStateOf
 +import androidx.compose.runtime.produceState
 +import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
 +import androidx.compose.runtime.setValue
 +import androidx.compose.runtime.withFrameNanos
 +import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
 +import androidx.compose.ui.draw.clip
-+import androidx.compose.ui.geometry.CornerRadius
 +import androidx.compose.ui.geometry.Offset
 +import androidx.compose.ui.geometry.Size
-+import androidx.compose.ui.graphics.BlendMode
 +import androidx.compose.ui.graphics.Brush
 +import androidx.compose.ui.graphics.Color
-+import androidx.compose.ui.graphics.CompositingStrategy
-+import androidx.compose.ui.graphics.FilterQuality
 +import androidx.compose.ui.graphics.ImageBitmap
 +import androidx.compose.ui.graphics.Path
 +import androidx.compose.ui.graphics.StrokeCap
-+import androidx.compose.ui.graphics.StrokeJoin
-+import androidx.compose.ui.graphics.TransformOrigin
 +import androidx.compose.ui.graphics.asImageBitmap
 +import androidx.compose.ui.graphics.drawscope.DrawScope
 +import androidx.compose.ui.graphics.drawscope.Stroke
-+import androidx.compose.ui.graphics.drawscope.clipPath
-+import androidx.compose.ui.graphics.drawscope.clipRect
-+import androidx.compose.ui.graphics.drawscope.rotate
 +import androidx.compose.ui.graphics.drawscope.withTransform
-+import androidx.compose.ui.graphics.graphicsLayer
 +import androidx.compose.ui.graphics.lerp
-+import androidx.compose.ui.input.pointer.PointerEventPass
++import androidx.compose.ui.graphics.toArgb
 +import androidx.compose.ui.input.pointer.pointerInput
-+import androidx.compose.ui.input.pointer.positionChange
 +import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.layout.onSizeChanged
 +import androidx.compose.ui.platform.LocalContext
 +import androidx.compose.ui.platform.LocalDensity
-+import androidx.compose.ui.text.AnnotatedString
-+import androidx.compose.ui.text.SpanStyle
 +import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.text.TextMeasurer
 +import androidx.compose.ui.text.TextStyle
-+import androidx.compose.ui.text.buildAnnotatedString
 +import androidx.compose.ui.text.drawText
-+import androidx.compose.ui.text.font.Font
-+import androidx.compose.ui.text.font.FontFamily
-+import androidx.compose.ui.text.font.FontStyle
-+import androidx.compose.ui.text.font.FontVariation
 +import androidx.compose.ui.text.font.FontWeight
 +import androidx.compose.ui.text.rememberTextMeasurer
 +import androidx.compose.ui.text.style.TextAlign
-+import androidx.compose.ui.text.withStyle
-+import androidx.compose.ui.unit.Dp
-+import androidx.compose.ui.unit.IntOffset
 +import androidx.compose.ui.unit.IntSize
 +import androidx.compose.ui.unit.dp
 +import androidx.compose.ui.unit.sp
-+import com.prism.music.R
-+import com.prism.music.data.lyrics.LyricLine
 +import com.prism.music.data.model.Song
-+import com.prism.music.data.prefs.InkAlign
-+import com.prism.music.data.prefs.InkAnchor
-+import com.prism.music.data.prefs.InkBigSide
-+import com.prism.music.data.prefs.InkCoverStyle
-+import com.prism.music.data.prefs.InkFont
-+import com.prism.music.data.prefs.InkLabelStyle
-+import com.prism.music.data.prefs.InkMotion
-+import com.prism.music.data.prefs.InkRecordStyle
-+import com.prism.music.data.prefs.InkReveal
-+import com.prism.music.data.prefs.InkSpin
-+import com.prism.music.data.prefs.InkTone
-+import com.prism.music.data.prefs.InkWeight
 +import com.prism.music.data.prefs.PlayerPrefs
-+import com.prism.music.data.prefs.RingCentre
-+import com.prism.music.data.prefs.RingTone
-+import com.prism.music.playback.MuffleProcessor
++import com.prism.music.data.prefs.RgAfter
++import com.prism.music.data.prefs.RgBallColor
++import com.prism.music.data.prefs.RgBreakMode
++import com.prism.music.data.prefs.RgCounter
++import com.prism.music.data.prefs.RgGravity
++import com.prism.music.data.prefs.RgMassStyle
++import com.prism.music.data.prefs.RgMuffleMode
++import com.prism.music.data.prefs.RgPalette
++import com.prism.music.data.prefs.RgRingStyle
++import com.prism.music.data.prefs.RgSlope
++import com.prism.music.data.prefs.RingsPrefs
++import com.prism.music.data.prefs.TlAlign
++import com.prism.music.playback.RingsMuffle
 +import com.prism.music.ui.theme.LocalContainer
-+import java.util.Random
++import kotlin.math.PI
 +import kotlin.math.abs
-+import kotlin.math.atan2
++import kotlin.math.ceil
 +import kotlin.math.cos
-+import kotlin.math.exp
 +import kotlin.math.hypot
 +import kotlin.math.max
 +import kotlin.math.min
++import kotlin.math.pow
 +import kotlin.math.sin
-+import kotlin.math.sqrt
 +import kotlinx.coroutines.Dispatchers
 +import kotlinx.coroutines.delay
-+import kotlinx.coroutines.launch
 +import kotlinx.coroutines.withContext
 +
-+private const val TAU = 6.2831855f
++/*
++ * My fork: the Rings player. A ball bounces inside rings and breaks out of them, one ring after another, the last at
++ * the song's best part. While it is trapped the music is muffled; the moment the last ring breaks it turns crystal
++ * clear. What happens when is decided in RingsCore.kt (and tested there); this file draws it and drives the filter.
++ */
 +
-+/** One spark of the Ring Escape player, in the arena's own units (its radius is 1). */
-+private class Spark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int)
++private class RgAnim {
++    var t = 0f
++    var posMs = 0L
++    var level = 0f
++    var state = RingsState(0, 0, 1, -1L)
++}
 +
-+/** Where the arena's rings are cleared, per burst and ring: how far off its centre line and how wide, in degrees (stepped, so the edge is jagged). */
-+private class Tunnels(bursts: Int, rings: Int) {
-+    val off = Array(bursts) { FloatArray(rings) }
-+    val hw = Array(bursts) { FloatArray(rings) }
-+    init {
-+        for (b in 0 until bursts) {
-+            val r = java.util.Random(977L * (b + 3))
-+            var o = 0f; var w = 46f; var hold = 0
-+            for (k in 0 until rings) {
-+                if (hold == 0) { o = (o + (r.nextFloat() - 0.5f) * 10f).coerceIn(-26f, 26f); w = (w + (r.nextFloat() - 0.5f) * 14f).coerceIn(24f, 72f); hold = 1 + r.nextInt(3) }
-+                hold--
-+                off[b][k] = o; hw[b][k] = w
-+            }
-+        }
++/** The song's position, smoothed between the player's readings (so the picture does not stutter at 60 fps). */
++private class RingsClock {
++    private var offset = 0.0
++    private var ready = false
++    fun pos(nowMs: Double, raw: Long, playing: Boolean): Long {
++        val cand = raw - nowMs
++        if (!playing || !ready || abs(cand - offset) > 250.0) { offset = cand; ready = true; return raw }
++        offset += (cand - offset) * 0.08
++        return (nowMs + offset).toLong()
 +    }
 +}
 +
-+/**
-+ * The ball, the arena and what the break-outs did to the rings. Positions are in arena units (the arena's radius is 1, its middle 0,0;
-+ * y points down). The ball is a real simulation, in fixed 1/240 s steps: straight lines at constant speed (or with gravity),
-+ * reflected off the wall with the chosen bounciness. While [mode] is 0 the ball is trapped; when a burst of the schedule begins,
-+ * the ring gives way at the ball's next hit (mode 1: it flies out, the rings in its way go, the music is clear); when the burst
-+ * ends it is caught again (mode 2: it returns to the middle, mode 0).
-+ */
-+private class RingSim {
-+    private val rnd = java.util.Random(11)
-+    var mode = 0
-+    var x = 0f; var y = 0f; var vx = 0f; var vy = 0f
-+    var burst = -1
-+    val done = BooleanArray(8)
-+    val reach = FloatArray(8)
-+    val angle = FloatArray(8) { rnd.nextFloat() * 360f }
-+    var colorIdx = 0
-+    var hitAngle = 0f; var hitAge = 9f
-+    var breakAge = 9f
-+    var flash = 0f
-+    var light = 0.28f
-+    var muffled = true
-+    private var retAge = 0f; private var retX = 0f; private var retY = 0f
-+    val sparks = ArrayList<Spark>()
-+    val trail = FloatArray(44)
-+    var trailN = 0
++private class RgPal(val light: Color, val mid: Color, val dark: Color, val hot: Color)
 +
-+    fun resetBall(speed: Float) {
-+        x = 0f; y = 0f
-+        val a = rnd.nextFloat() * TAU
-+        vx = cos(a) * speed; vy = sin(a) * speed
-+        mode = 0; trailN = 0
-+    }
-+
-+    /** After a seek or a new schedule: the bursts before [pos] are over (their rings gone), the rest still to come. */
-+    fun seek(pos: Float, sch: List<LongArray>, rings: Int, speed: Float) {
-+        resetBall(speed)
-+        burst = -1; flash = 0f; breakAge = 9f; hitAge = 9f
-+        sparks.clear()
-+        for (i in 0 until 8) {
-+            done[i] = i < sch.size && sch[i][1] <= pos
-+            reach[i] = if (done[i]) rings.toFloat() else 0f
++private fun rgPalette(r: RingsPrefs, art: Color?): RgPal {
++    var h: Float
++    var s: Float
++    when (r.rgPalette) {
++        RgPalette.ICE -> { h = 228f; s = 0.32f }
++        RgPalette.GOLD -> { h = 34f; s = 0.88f }
++        RgPalette.NEON -> { h = 292f; s = 0.75f }
++        RgPalette.ROSE -> { h = 346f; s = 0.62f }
++        RgPalette.MONO -> { h = 0f; s = 0f }
++        RgPalette.COVER -> {
++            val hsv = FloatArray(3)
++            android.graphics.Color.colorToHSV((art ?: Color(0xFF8090C0)).toArgb(), hsv)
++            h = hsv[0]; s = hsv[1].coerceIn(0.3f, 1f)
 +        }
 +    }
-+
-+    private fun spawn(n: Int, ox: Float, oy: Float, sp: Float, color: Int) {
-+        for (i in 0 until n) {
-+            if (sparks.size >= 320) return
-+            val a = rnd.nextFloat() * TAU
-+            val s = sp * (0.25f + rnd.nextFloat() * 0.75f)
-+            sparks.add(Spark(ox, oy, cos(a) * s, sin(a) * s, 0.5f + rnd.nextFloat() * 0.9f, color))
-+        }
-+    }
-+
-+    private fun breakOut(nx: Float, ny: Float, cur: Int, speed: Float, count: Float) {
-+        mode = 1; burst = cur; breakAge = 0f; flash = 1f
-+        angle[cur] = Math.toDegrees(atan2(ny, nx).toDouble()).toFloat()
-+        val sp = hypot(vx, vy)
-+        if (sp < speed * 0.8f) { val k = speed * 0.8f / max(sp, 0.001f); vx *= k; vy *= k }
-+        spawn((70 * count).toInt(), x, y, 3.2f, colorIdx)
-+        colorIdx++
-+    }
-+
-+    private fun endBurst(rings: Int, count: Float) {
-+        if (burst in 0..7) { done[burst] = true; reach[burst] = rings.toFloat() }
-+        burst = -1
-+        mode = 2; retAge = 0f; retX = x; retY = y
-+        flash = 0.6f
-+        spawn((24 * count).toInt(), x, y, 2f, colorIdx)
-+    }
-+
-+    private fun step(h: Float, speed: Float, bs: Float, p: PlayerPrefs, armed: Boolean, cur: Int) {
-+        when (mode) {
-+            0 -> {
-+                vy += p.ringGravity * 6f * h
-+                x += vx * h; y += vy * h
-+                val lim = 1f - bs
-+                val d = hypot(x, y)
-+                if (d >= lim) {
-+                    val nx = x / d; val ny = y / d
-+                    if (armed) { breakOut(nx, ny, cur, speed, p.ringSparks); return }
-+                    x = nx * lim; y = ny * lim
-+                    val dot = vx * nx + vy * ny
-+                    if (dot > 0f) { vx -= (1f + p.ringBounce) * dot * nx; vy -= (1f + p.ringBounce) * dot * ny }
-+                    val sp = hypot(vx, vy)
-+                    if (sp < speed * 0.35f) { val k = speed * 0.35f / max(sp, 0.001f); vx *= k; vy *= k }
-+                    else if (sp > speed * 1.8f) { val k = speed * 1.8f / sp; vx *= k; vy *= k }
-+                    hitAngle = atan2(ny, nx); hitAge = 0f
-+                    colorIdx++
-+                    spawn((4 * p.ringSparks).toInt(), x, y, 1.4f, colorIdx)
-+                }
-+            }
-+            1 -> {
-+                x += vx * h; y += vy * h
-+                val dec = exp(-1.1f * h)
-+                vx *= dec; vy *= dec
-+                val sp = hypot(vx, vy)
-+                if (sp < 0.5f) { val k = 0.5f / max(sp, 0.001f); vx *= k; vy *= k }
-+            }
-+            else -> {
-+                retAge += h
-+                val t = (retAge / 0.45f).coerceIn(0f, 1f)
-+                val e = t * t * (3f - 2f * t)
-+                x = retX * (1f - e); y = retY * (1f - e)
-+                if (t >= 1f) resetBall(speed)
-+            }
-+        }
-+    }
-+
-+    fun advance(dt: Float, pos: Float, sch: List<LongArray>, p: PlayerPrefs, rings: Int) {
-+        val speed = p.ringBallSpeed * 2f
-+        val bs = 0.042f * p.ringBallSize
-+        var cur = -1
-+        for (i in sch.indices) if (i < 8 && pos >= sch[i][0] - 120f && pos < sch[i][1]) cur = i
-+        if (mode == 1 && cur != burst) endBurst(rings, p.ringSparks)
-+        val armed = mode == 0 && cur >= 0 && !done[cur]
-+        var left = dt
-+        while (left > 0f) {
-+            val h = min(left, 1f / 240f)
-+            left -= h
-+            step(h, speed, bs, p, armed, cur)
-+        }
-+        hitAge += dt; breakAge += dt
-+        flash = max(0f, flash - dt * 2.2f)
-+        val target = if (mode == 1) 1f else 0.28f
-+        light += (target - light) * (1f - exp(-(if (target > light) 14f else 2.6f) * dt))
-+        if (mode == 1 && burst in 0..7) reach[burst] = min(rings.toFloat(), breakAge * rings / (p.ringBurst * 0.85f))
-+        muffled = mode != 1
-+        // The sparks.
-+        val it = sparks.iterator()
-+        val drag = exp(-2.2f * dt)
-+        while (it.hasNext()) {
-+            val s = it.next()
-+            s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= drag; s.vy *= drag; s.life -= dt
-+            if (s.life <= 0f) it.remove()
-+        }
-+        // The trail: the ball's last positions, newest first.
-+        val n = trail.size / 2
-+        for (i in n - 1 downTo 1) { trail[2 * i] = trail[2 * i - 2]; trail[2 * i + 1] = trail[2 * i - 1] }
-+        trail[0] = x; trail[1] = y
-+        if (trailN < n) trailN++
-+    }
++    if (r.rgPalette != RgPalette.MONO) h = ((h + r.rgHue) % 360f + 360f) % 360f
++    s = (s * r.rgSat).coerceIn(0f, 1f)
++    val v = r.rgBright
++    fun c(hh: Float, ss: Float, vv: Float) = Color.hsv(hh, ss.coerceIn(0f, 1f), vv.coerceIn(0f, 1f))
++    return RgPal(light = c(h, s * 0.28f, v), mid = c(h, s * 0.9f, 0.62f * v), dark = c(h, s, 0.10f * v), hot = c(h, s * 0.55f, v))
 +}
 +
-+/**
-+ * When the ball breaks out: short bursts in and around the song's best part (never the whole of it). Each burst starts at the
-+ * nearest lyric line's start (within 1.5 s), when that is set, and runs [PlayerPrefs.ringBurst] seconds; between them the ball is
-+ * trapped again for [PlayerPrefs.ringBurstGap]. Nothing breaks out before the best part or after the last burst.
-+ */
-+private fun ringSchedule(startMs: Long?, durationMs: Long, lineStarts: List<Long>, p: PlayerPrefs): List<LongArray> {
-+    val dur = if (durationMs > 0) durationMs else 200_000L
-+    val base = startMs ?: (dur * 0.4f).toLong()
-+    val burst = (p.ringBurst * 1000f).toLong()
-+    val gap = (p.ringBurstGap * 1000f).toLong()
-+    val limit = minOf(base + p.ringWindow * 1000L, dur - 1_500L)
-+    val out = ArrayList<LongArray>()
-+    var t = base
-+    for (i in 0 until p.ringBursts.coerceAtMost(8)) {
-+        var s = t
-+        if (p.ringSnap) lineStarts.minByOrNull { abs(it - s) }?.let { if (abs(it - s) <= 1_500L) s = it }
-+        val prevEnd = out.lastOrNull()?.get(1)
-+        if (prevEnd != null && s < prevEnd + 800L) s = prevEnd + 800L
-+        val e = s + burst
-+        if (e > limit) break
-+        out.add(longArrayOf(s, e))
-+        t = e + gap
++private fun dominantColor(bm: Bitmap): Color {
++    val sm = Bitmap.createScaledBitmap(bm, 24, 24, true)
++    val hsv = FloatArray(3)
++    var rr = 0.0; var gg = 0.0; var bb = 0.0; var ww = 0.0
++    for (y in 0 until 24) for (x in 0 until 24) {
++        val px = sm.getPixel(x, y)
++        android.graphics.Color.colorToHSV(px, hsv)
++        val w = (hsv[1] * hsv[2]).toDouble().pow(2.0) + 0.001
++        rr += android.graphics.Color.red(px) * w; gg += android.graphics.Color.green(px) * w; bb += android.graphics.Color.blue(px) * w; ww += w
 +    }
-+    if (out.isEmpty() && dur > burst + 3_000L) { val s = maxOf(0L, minOf(base, dur - burst - 2_000L)); out.add(longArrayOf(s, s + burst)) }
-+    return out
++    return Color((rr / ww / 255.0).toFloat(), (gg / ww / 255.0).toFloat(), (bb / ww / 255.0).toFloat())
 +}
 +
-+private val BALL_COLORS = intArrayOf(0xFFFFD84D.toInt(), 0xFF4DE3FF.toInt(), 0xFFFF4DD2.toInt(), 0xFF5CFF7A.toInt(), 0xFFFF9A3D.toInt(), 0xFFFF4D4D.toInt(), 0xFF6C7BFF.toInt())
++private fun cfgFrom(r: RingsPrefs): RingsCfg {
++    val inner = r.rgInnerR
++    val outer = max(r.rgOuterR, inner + 0.15f)
++    return RingsCfg(
++        innerR = inner, outerR = outer, ballR = r.rgBallR, balls = r.rgBalls,
++        gravity = r.rgGravity, gravityDir = when (r.rgGravityDir) {
++            RgGravity.DOWN -> RingsCfg.GRAV_DOWN; RgGravity.UP -> RingsCfg.GRAV_UP; RgGravity.TO_CENTER -> RingsCfg.GRAV_TO_CENTER
++            RgGravity.FROM_CENTER -> RingsCfg.GRAV_FROM_CENTER; RgGravity.NONE -> RingsCfg.GRAV_NONE; RgGravity.SPIN -> RingsCfg.GRAV_SPIN
++        },
++        bounce = r.rgBounce, drag = r.rgDrag, beatKick = r.rgBeatKick, minSpeed = r.rgMinSpeed, maxSpeed = r.rgMaxSpeed,
++        grip = r.rgGrip, hubSolid = r.rgHubSolid, hubR = inner * r.rgHubSize,
++        spinDegPerSec = r.rgSpin, spinAlt = r.rgSpinAlt, homing = r.rgHoming, homingMs = r.rgHomingMs.toFloat(),
++        afterMode = when (r.rgAfter) { RgAfter.FREE -> RingsCfg.AFTER_FREE; RgAfter.RETRAP -> RingsCfg.AFTER_RETRAP; RgAfter.EXIT -> RingsCfg.AFTER_EXIT },
++        shards = r.rgShards, sparks = r.rgSparks, hitSparks = r.rgHitSparks, shock = r.rgShock,
++        flash = r.rgFlash, shake = r.rgShake, zoom = r.rgZoom, slowMs = r.rgSlowMs.toFloat(), slowScale = r.rgSlowScale,
++        trail = r.rgTrail, freeze = r.rgFreeze,
++    )
++}
 +
-+/**
-+ * The Ring Escape player. A ball bounces inside a circle at the middle of a field of hairline rings; the music is muffled
-+ * ([MuffleProcessor]) while it is trapped, and goes clear the moment it breaks out, which happens in short bursts around the
-+ * song's best part (see [ringSchedule]). While it is out, the rings in its way vanish and the number of rings left falls.
-+ */
 +@Composable
-+internal fun RingPlayerContent(
++internal fun RingsPlayerContent(
 +    song: Song,
-+    lyricsState: LyricsState,
 +    artUrl: String?,
 +    look: PlayerPrefs,
 +    playing: Boolean,
 +    onTogglePlay: () -> Unit,
 +    dismissGesture: Modifier,
 +    coverSwipe: Modifier,
-+    copyDesc: Boolean,
 +) {
 +    val c = LocalContainer.current
 +    val pc = c.player
 +    val context = LocalContext.current
-+    val copyScope = androidx.compose.runtime.rememberCoroutineScope()
-+    val countNow by pc.countdown.collectAsState()
-+    val best by c.bestParts.current.collectAsState()
-+    val bestStart = best?.takeIf { it.songId == song.id }?.startMs
-+    val built = remember(lyricsState.lines, look.inkPace, look.inkNudge) { timelineWords(lyricsState.lines, look.inkPace, look.inkNudge, 650) }
-+    val words = built.first
-+    val lines = built.second
-+    val lineStarts = remember(lyricsState.lines) { lyricsState.lines.filter { !it.isGap && it.text.isNotBlank() && it.timeMs >= 0 }.map { it.timeMs } }
-+    val duration = song.durationSec * 1000L
-+    val schedule = remember(bestStart, duration, lineStarts, look.ringWindow, look.ringBurst, look.ringBurstGap, look.ringBursts, look.ringSnap) {
-+        ringSchedule(bestStart, duration, lineStarts, look)
++    val density = LocalDensity.current.density
++    val r = look.rings
++    val viz = rememberVisualizer(true)
++
++    // --- the plan, from the song's length, its best part and its Most replayed curve
++    val bestNow by c.bestParts.current.collectAsState()
++    val best = bestNow?.takeIf { it.songId == song.id }
++    val bestMs = best?.startMs
++    val heat = best?.heat
++    var dur by remember(song.id) { mutableLongStateOf(0L) }
++    LaunchedEffect(song.id) { while (true) { val d = pc.duration; if (d > 0 && d != dur) dur = d; delay(400) } }
++    val waves = remember(
++        song.id, dur, bestMs, heat, r.rgBreakMode, r.rgRings, r.rgIntroMs, r.rgFinalOffset, r.rgFallback, r.rgMinGap, r.rgAccel,
++        r.rgUseBest, r.rgAfter, r.rgRetrapDelay, r.rgSecondRings,
++    ) {
++        RingsSchedule.build(
++            RingsPlan(
++                durationMs = dur, bestMs = bestMs, heat = heat?.intensity, heatSegMs = heat?.segmentMs ?: 0L,
++                mode = when (r.rgBreakMode) { RgBreakMode.BUILD_UP -> 0; RgBreakMode.EVEN -> 1; RgBreakMode.HEAT -> 2 },
++                rings = r.rgRings, introMs = r.rgIntroMs.toLong(), finalOffsetMs = r.rgFinalOffset.toLong(), fallbackPct = r.rgFallback,
++                minGapMs = r.rgMinGap.toLong(), accel = r.rgAccel, useBest = r.rgUseBest,
++                retrap = r.rgAfter == RgAfter.RETRAP, retrapDelayMs = r.rgRetrapDelay * 1000L, secondRings = r.rgSecondRings,
++            ),
++        )
 +    }
-+    val nRings = look.ringCount
-+    val tunnels = remember(nRings) { Tunnels(8, nRings) }
-+    val sim = remember { RingSim() }
-+    val tick = remember { mutableIntStateOf(0) }
-+    val posNow = remember { mutableFloatStateOf(0f) }
-+    val playingNow by androidx.compose.runtime.rememberUpdatedState(playing)
-+    val lookNow by androidx.compose.runtime.rememberUpdatedState(look)
-+    val schedNow by androidx.compose.runtime.rememberUpdatedState(schedule)
-+    val ringsNow by androidx.compose.runtime.rememberUpdatedState(nRings)
-+    var controls by remember { mutableStateOf(false) }
++    val director = remember(waves) { RingsDirector(waves) }
++
++    val engine = remember { RingsEngine(cfgFrom(r)) }
++    engine.cfg = cfgFrom(r)
++
++    val tick = remember { mutableLongStateOf(0L) }
++    val anim = remember { RgAnim() }
++    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
++    val rNow by rememberUpdatedState(r)
++    val dirNow by rememberUpdatedState(director)
++    val playingNow by rememberUpdatedState(playing)
++
++    DisposableEffect(Unit) { onDispose { RingsMuffle.release() } }
++
 +    LaunchedEffect(Unit) {
-+        val clock = SmoothClock()
-+        var lastN = -1L
-+        var lastPos = -1f
-+        var lastSch: List<LongArray>? = null
-+        while (true) withFrameNanos { n ->
-+            val dt = if (lastN < 0) 0f else ((n - lastN) / 1e9f).coerceIn(0f, 0.05f)
-+            lastN = n
-+            val p = lookNow
-+            val pos = clock.frame(n, pc.lyricPosition, playingNow)
-+            val sch = schedNow
-+            if (sch !== lastSch || abs(pos - lastPos) > 500f) { sim.seek(pos, sch, ringsNow, p.ringBallSpeed * 2f); lastSch = sch }
-+            lastPos = pos
-+            if (playingNow) sim.advance(dt, pos, sch, p, ringsNow)
-+            // The music: muffled while the ball is trapped.
-+            MuffleProcessor.cutoffHz = p.ringCutoff.toFloat()
-+            MuffleProcessor.releaseMs = p.ringRelease
-+            MuffleProcessor.muffled = p.ringMuffle && sim.muffled
-+            posNow.floatValue = pos
-+            tick.intValue++
++        val clock = RingsClock()
++        var last = 0L
++        var avg = 0f; var prevLv = 0f; var cool = 0f
++        var prevCut = 20_000f
++        while (true) withFrameNanos { now ->
++            val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceIn(0.001f, 0.05f)
++            last = now
++            val rr = rNow
++            val dir = dirNow
++            val p = clock.pos(now / 1e6, pc.position, playingNow)
++            // A beat: the music's level jumps above its own recent average.
++            val lv = viz?.level?.floatValue ?: 0f
++            avg += (lv - avg) * 0.05f
++            cool -= dt
++            var beat = 0f
++            if (cool <= 0f && lv > avg * 1.3f + 0.04f && lv >= prevLv) { beat = ((lv - avg) / (avg + 0.1f)).coerceIn(0.3f, 1f); cool = 0.16f }
++            prevLv = lv
++            // Where the picture is: for the walls the free ball bounces off.
++            val w = canvasSize.width.toFloat(); val h = canvasSize.height.toFloat()
++            if (w > 0f && h > 0f) {
++                val unit = min(w, h) / 2f * rr.rgSize
++                val cx = w / 2f + rr.rgX * density; val cy = h * 0.46f + rr.rgY * density
++                engine.halfW = min(cx, w - cx) / unit; engine.halfH = min(cy, h - cy) / unit
++            }
++            val state = dir.stateAt(p)
++            engine.sync(state, p)
++            engine.step(dt, beat, playingNow)
++            anim.t += dt; anim.posMs = p; anim.level = lv; anim.state = state
++            // The sound: muffled while trapped, clear the moment the last ring breaks (a little before the picture, to make up for the speaker's delay).
++            val mc = com.prism.music.ui.player.MuffleCfg(
++                on = rr.rgMuffle, steps = rr.rgMuffleMode == RgMuffleMode.STEPS, hz = rr.rgMuffleHz.toFloat(),
++                stepHz = rr.rgStepHz.toFloat(), clearHz = rr.rgClearHz.toFloat(), dipDb = rr.rgDipDb,
++            )
++            val tg = RingsAudio.target(mc, dir.stateAt(p + rr.rgAudioLead))
++            val ramp = if (tg.cutoffHz >= prevCut) rr.rgOpenMs else rr.rgCloseMs
++            prevCut = tg.cutoffHz
++            RingsMuffle.steep(rr.rgSlope == RgSlope.STEEP)
++            RingsMuffle.set(tg.cutoffHz, tg.gainDb, ramp.toFloat())
++            tick.longValue++
 +        }
 +    }
-+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { MuffleProcessor.muffled = false } }
-+    val mesh = rememberArtworkMesh(artUrl)
-+    val dom = mesh?.colors?.firstOrNull()
-+    val tone = when (look.ringTone) {
-+        RingTone.COVER -> if (dom != null) Color(dom.r, dom.g, dom.b) else Color(0xFF7F8FB8)
-+        RingTone.WHITE -> Color(0xFFE9EEFF)
-+        RingTone.RED -> Color(0xFFFF5A4D)
-+        RingTone.GOLD -> Color(0xFFFFC857)
-+        RingTone.BLUE -> Color(0xFF7FB2FF)
++
++    val art by produceState<ImageBitmap?>(null, artUrl) {
++        value = null
++        val u = artUrl ?: return@produceState
++        value = withContext(Dispatchers.Default) { decodeSmall(context, u, 240)?.asImageBitmap() }
 +    }
-+    val ringCol by animateColorAsState(lerp(tone, Color.White, 0.55f), tween(900), label = "ring")
-+    val bloomCol by animateColorAsState(lerp(tone, Color.White, 0.82f), tween(900), label = "bloom")
-+    val bgCol by animateColorAsState(Color(tone.red * 0.09f, tone.green * 0.09f, tone.blue * 0.10f), tween(900), label = "bg")
-+    val cur by remember(lines, words) {
-+        derivedStateOf {
-+            val pos = posNow.floatValue
-+            var li = 0
-+            for (i in lines.indices) { if (lines[i].start <= pos) li = i else break }
-+            var n = 0
-+            val l = lines.getOrNull(li)
-+            if (l != null) { var j = l.first; while (j < l.first + l.count && words[j].s <= pos) { n++; j++ } }
-+            li * 1000 + n
-+        }
++    val artColor by produceState<Color?>(null, artUrl) {
++        value = null
++        val u = artUrl ?: return@produceState
++        value = withContext(Dispatchers.Default) { decodeSmall(context, u, 96)?.let { dominantColor(it) } }
 +    }
++    val pal = remember(r.rgPalette, r.rgHue, r.rgSat, r.rgBright, artColor) { rgPalette(r, artColor) }
 +    val measurer = rememberTextMeasurer()
 +    val textCache = remember { HashMap<String, TextLayoutResult>() }
++    var controls by remember { mutableStateOf(false) }
++    val countNow by pc.countdown.collectAsState()
++
 +    BoxWithConstraints(
-+        Modifier.fillMaxSize().background(bgCol)
++        Modifier.fillMaxSize().background(Color.Black)
++            .onSizeChanged { canvasSize = it }
 +            .then(if (look.inkCtl) Modifier.twoFingerTap { _ -> controls = !controls } else Modifier)
 +            .then(dismissGesture)
 +            .pointerInput(Unit) { detectTapGestures(onTap = { onTogglePlay() }) },
 +    ) {
 +        val w = maxWidth
-+        val h = maxHeight
-+        val arenaR = w * look.ringArena / 2f
++        val hh = maxHeight
 +        Canvas(Modifier.fillMaxSize()) {
-+            tick.intValue
-+            val wPx = size.width
-+            val hPx = size.height
-+            val cx = wPx / 2f
-+            val cy = hPx * 0.40f
-+            val center = Offset(cx, cy)
-+            val r = wPx * look.ringArena / 2f
-+            val light = sim.light
-+            val secs = posNow.floatValue / 1000f
-+            // The glow behind the rings: dim while trapped, a bloom when out.
-+            if (look.ringBloom > 0f) {
-+                val a = (light * 0.9f * look.ringBloom).coerceIn(0f, 1f)
-+                drawCircle(
-+                    Brush.radialGradient(listOf(bloomCol.copy(alpha = a), bloomCol.copy(alpha = a * 0.35f), Color.Transparent), center = center, radius = r * 3.4f),
-+                    radius = r * 3.4f, center = center,
-+                )
++            tick.longValue // redraw on every frame of the loop above
++            drawRingsScene(engine, anim, r, pal, viz, measurer, textCache, density, dur, waves)
++        }
++        if (r.rgShowMeta) {
++            val tile = w * 0.1f * r.rgCoverSize
++            val top = r.rgMetaTop
++            val align = r.rgMetaAlign
++            val place = when {
++                top && align == TlAlign.LEFT -> Alignment.TopStart
++                top && align == TlAlign.CENTER -> Alignment.TopCenter
++                top -> Alignment.TopEnd
++                align == TlAlign.LEFT -> Alignment.BottomStart
++                align == TlAlign.CENTER -> Alignment.BottomCenter
++                else -> Alignment.BottomEnd
 +            }
-+            // The rings, each an arc that skips where a burst has cleared it.
-+            val maxR = hypot(wPx, hPx) / 2f * 1.05f
-+            val first = r * 1.07f
-+            val sp = (maxR - first) / nRings
-+            val sw = 1.1.dp.toPx()
-+            val rot = look.ringSpin * secs
-+            val baseA = 0.30f + 0.55f * light
-+            val iv = FloatArray(40)
-+            for (k in 0 until nRings) {
-+                var n = 0
-+                for (b in 0 until 8) {
-+                    if (sim.reach[b] > k) {
-+                        val cc = sim.angle[b] + tunnels.off[b][k] + rot
-+                        val hw = tunnels.hw[b][k]
-+                        val s = ((cc - hw) % 360f + 360f) % 360f
-+                        val e = s + 2f * hw
-+                        if (e > 360f) { iv[n++] = s; iv[n++] = 360f; iv[n++] = 0f; iv[n++] = e - 360f } else { iv[n++] = s; iv[n++] = e }
-+                    }
++            val arrangement = when (align) { TlAlign.LEFT -> Arrangement.Start; TlAlign.CENTER -> Arrangement.Center; else -> Arrangement.End }
++            Row(
++                Modifier.align(place).then(if (top) Modifier.statusBarsPadding() else Modifier)
++                    .offset(r.rgMetaX.dp, r.rgMetaY.dp)
++                    .width(if (top || !r.rgTag) w * 0.82f else w * 0.56f)
++                    .padding(horizontal = w * 0.09f, vertical = if (top) hh * 0.025f else hh * 0.05f)
++                    .then(coverSwipe),
++                horizontalArrangement = arrangement,
++                verticalAlignment = Alignment.CenterVertically,
++            ) {
++                Box(Modifier.size(tile).clip(RoundedCornerShape(tile * 0.16f)).background(Color.White.copy(alpha = 0.15f))) {
++                    art?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
 +                }
-+                val rad = first + k * sp
-+                val col = ringCol.copy(alpha = (baseA * (0.75f + 0.25f * sin(k * 0.9f + secs * 0.8f))).coerceIn(0f, 1f))
-+                if (n == 0) { drawCircle(col, rad, center, style = Stroke(sw)); continue }
-+                // Sort the pairs by start, merge them, and draw what is left between.
-+                var i = 2
-+                while (i < n) {
-+                    val s0 = iv[i]; val e0 = iv[i + 1]
-+                    var j = i - 2
-+                    while (j >= 0 && iv[j] > s0) { iv[j + 2] = iv[j]; iv[j + 3] = iv[j + 1]; j -= 2 }
-+                    iv[j + 2] = s0; iv[j + 3] = e0
-+                    i += 2
-+                }
-+                var cursor = 0f
-+                val tl = Offset(cx - rad, cy - rad)
-+                val sz = Size(2f * rad, 2f * rad)
-+                var q = 0
-+                while (q < n) {
-+                    if (iv[q] > cursor) drawArc(col, cursor, iv[q] - cursor, false, tl, sz, style = Stroke(sw))
-+                    if (iv[q + 1] > cursor) cursor = iv[q + 1]
-+                    q += 2
-+                }
-+                if (cursor < 360f) drawArc(col, cursor, 360f - cursor, false, tl, sz, style = Stroke(sw))
-+            }
-+            // The arena and its wall.
-+            drawCircle(Color(0xFF05070D), r, center)
-+            val wallA = (0.18f + 0.5f * sim.flash + 0.3f * light).coerceIn(0f, 1f)
-+            drawCircle(Color.White.copy(alpha = wallA), r, center, style = Stroke(1.6.dp.toPx()))
-+            if (sim.hitAge < 0.35f) {
-+                val a = 1f - sim.hitAge / 0.35f
-+                val hd = Math.toDegrees(sim.hitAngle.toDouble()).toFloat()
-+                drawArc(Color.White.copy(alpha = a * 0.9f), hd - 22f, 44f, false, Offset(cx - r, cy - r), Size(2f * r, 2f * r), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-+            }
-+            if (sim.breakAge < 0.7f) {
-+                val u = sim.breakAge / 0.7f
-+                drawCircle(Color.White.copy(alpha = (1f - u) * 0.8f), r * (1f + 1.4f * u), center, style = Stroke(2.dp.toPx() * (1f - u) + 1f))
-+            }
-+            // Cracks grow in the wall in the last three seconds before a burst.
-+            var nextStart = -1f
-+            for (i in schedule.indices) if (i < 8 && !sim.done[i] && schedule[i][0] > posNow.floatValue) { nextStart = schedule[i][0].toFloat(); break }
-+            if (sim.mode == 0 && nextStart > 0f) {
-+                val tension = (1f - (nextStart - posNow.floatValue) / 3000f).coerceIn(0f, 1f)
-+                val cracks = (tension * 6f).toInt()
-+                for (j in 0 until cracks) {
-+                    val a = Math.toRadians((j * 137.5 + 20.0)).toFloat()
-+                    var px0 = cx + cos(a) * r * 0.96f
-+                    var py0 = cy + sin(a) * r * 0.96f
-+                    for (sgm in 1..3) {
-+                        val rr = r * (0.96f + 0.035f * sgm)
-+                        val aa = a + sin(j * 3f + sgm * 1.7f) * 0.05f
-+                        val px1 = cx + cos(aa) * rr
-+                        val py1 = cy + sin(aa) * rr
-+                        drawLine(Color.White.copy(alpha = 0.3f + 0.6f * tension), Offset(px0, py0), Offset(px1, py1), strokeWidth = 1.4.dp.toPx())
-+                        px0 = px1; py0 = py1
-+                    }
-+                }
-+            }
-+            // The centre.
-+            val centreText = when (look.ringCentre) {
-+                RingCentre.RINGS -> {
-+                    val per = look.ringTotal / (look.ringBursts + 1f)
-+                    var gone = 0f
-+                    for (b in 0 until 8) gone += sim.reach[b] / nRings * per
-+                    max(1, (look.ringTotal - gone).toInt()).toString()
-+                }
-+                RingCentre.TIME -> {
-+                    val left = ((duration - posNow.floatValue) / 1000f).toInt().coerceAtLeast(0)
-+                    "${left / 60}:${(left % 60).toString().padStart(2, '0')}"
-+                }
-+                RingCentre.NOTHING -> ""
-+            }
-+            if (centreText.isNotEmpty()) {
-+                if (textCache.size > 300) textCache.clear()
-+                val lay = textCache.getOrPut(centreText) {
-+                    measurer.measure(centreText, TextStyle(fontSize = (r * 0.54f).toSp(), fontWeight = FontWeight.Bold, color = Color.White))
-+                }
-+                drawText(lay, topLeft = Offset(cx - lay.size.width / 2f, cy - lay.size.height / 2f))
-+            }
-+            // The ball and its trail.
-+            val ballR = 0.042f * look.ringBallSize * r
-+            val ballCol = Color(BALL_COLORS[sim.colorIdx % BALL_COLORS.size])
-+            if (look.ringTrail > 0f) {
-+                for (i in 1 until sim.trailN) {
-+                    val f = 1f - i / sim.trailN.toFloat()
-+                    drawLine(
-+                        ballCol.copy(alpha = f * 0.7f),
-+                        Offset(cx + sim.trail[2 * i - 2] * r, cy + sim.trail[2 * i - 1] * r),
-+                        Offset(cx + sim.trail[2 * i] * r, cy + sim.trail[2 * i + 1] * r),
-+                        strokeWidth = ballR * 1.5f * f * look.ringTrail, cap = StrokeCap.Round,
++                Spacer(Modifier.width(w * 0.03f))
++                Column {
++                    Text(song.title, color = Color.White.copy(alpha = 0.92f), fontSize = with(LocalDensity.current) { (w * 0.042f * r.rgMetaSize).toSp() }, maxLines = 1)
++                    if (r.rgShowArtist) Text(
++                        song.artists.joinToString(", ") { it.name }, color = Color.White.copy(alpha = 0.6f),
++                        fontSize = with(LocalDensity.current) { (w * 0.036f * r.rgMetaSize).toSp() }, maxLines = 1,
 +                    )
 +                }
 +            }
-+            val bp = Offset(cx + sim.x * r, cy + sim.y * r)
-+            drawCircle(ballCol.copy(alpha = 0.35f), ballR * 2.3f, bp)
-+            drawCircle(ballCol, ballR, bp)
-+            drawCircle(Color.White, ballR * 0.45f, bp)
-+            for (s in sim.sparks) drawCircle(Color(s.color).copy(alpha = (s.life).coerceIn(0f, 1f)), 1.5.dp.toPx(), Offset(cx + s.x * r, cy + s.y * r))
 +        }
-+        // Swiping on the arena changes the song, as on the cover in the other players.
-+        Box(Modifier.offset(w / 2f - arenaR, h * 0.40f - arenaR).size(arenaR * 2f).then(coverSwipe))
-+        if (look.ringLyrics) {
-+            val li = cur / 1000
-+            val sung = cur % 1000
-+            val line = lines.getOrNull(li)
-+            if (line != null) {
-+                val text = buildAnnotatedString {
-+                    for (j in 0 until line.count) {
-+                        if (j > 0) append(' ')
-+                        withStyle(SpanStyle(color = Color.White.copy(alpha = if (j < sung) 1f else 0.45f))) { append(words[line.first + j].text) }
-+                    }
-+                }
-+                Text(
-+                    text, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-+                    fontSize = with(LocalDensity.current) { (w * 0.058f * look.ringLyricsSize).toSp() },
-+                    modifier = Modifier.offset(y = h * 0.40f + arenaR + h * 0.07f + look.ringLyricsY.dp).fillMaxWidth().padding(horizontal = w * 0.08f),
-+                )
-+            }
-+        }
-+        if (look.ringShowTitle) {
++        if (r.rgTag) {
 +            Text(
-+                "${song.title} · ${song.artists.joinToString(", ") { it.name }}", color = Color.White.copy(alpha = 0.6f), maxLines = 1, textAlign = TextAlign.Center,
-+                fontSize = with(LocalDensity.current) { (w * 0.036f).toSp() },
-+                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = w * 0.08f, vertical = h * 0.05f),
-+            )
-+        }
-+        if (copyDesc) {
-+            Text(
-+                "Copy description", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp,
-+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp).pointerInput(song.id, lyricsState.lines) {
-+                    detectTapGestures(onTap = {
-+                        val ls = lyricsState.lines
-+                        android.widget.Toast.makeText(context, "Getting the lyrics…", android.widget.Toast.LENGTH_SHORT).show()
-+                        copyScope.launch {
-+                            val bestMs = c.bestParts.current.value?.takeIf { it.songId == song.id }?.startMs
-+                            val text = DescriptionBuilder.forSong(c, song, ls, bestMs)
-+                            if (text == null) android.widget.Toast.makeText(context, "No lyrics found for this song", android.widget.Toast.LENGTH_SHORT).show()
-+                            else {
-+                                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-+                                cm.setPrimaryClip(android.content.ClipData.newPlainText("description", text))
-+                                android.widget.Toast.makeText(context, "Copied", android.widget.Toast.LENGTH_SHORT).show()
-+                            }
-+                        }
-+                    })
-+                },
++                "@THECHITTIVERSE", color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false,
++                fontSize = with(LocalDensity.current) { (w * 0.03f).toSp() },
++                modifier = Modifier.align(Alignment.BottomEnd).padding(end = w * 0.07f, bottom = hh * 0.055f),
 +            )
 +        }
 +        if (countNow > 0) Text(
 +            countNow.toString(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 150.sp,
 +            textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center),
 +        )
-+        if (controls && look.inkCtl) InkControls(look, playing, w, Modifier.align(Alignment.BottomCenter), ink = Color.White, paper = Color(0xFF0E0E10))
++        if (controls && look.inkCtl) InkControls(look, playing, w, Modifier.align(Alignment.BottomCenter), ink = Color.White, paper = Color.Black)
 +    }
++}
++
++// ================================================================================================ drawing
++
++private fun hsvOf(h: Float, s: Float, v: Float, a: Float = 1f): Color = Color.hsv(((h % 360f) + 360f) % 360f, s.coerceIn(0f, 1f), v.coerceIn(0f, 1f), a.coerceIn(0f, 1f))
++
++private fun DrawScope.drawRingsScene(
++    engine: RingsEngine, anim: RgAnim, r: RingsPrefs, pal: RgPal, viz: VisualizerState?, measurer: TextMeasurer,
++    textCache: HashMap<String, TextLayoutResult>, density: Float, durMs: Long, waves: List<RingsWave>,
++) {
++    val w = size.width; val h = size.height
++    val unit = min(w, h) / 2f * r.rgSize
++    val cx = w / 2f + r.rgX * density
++    val cy = h * 0.46f + r.rgY * density
++    val c = Offset(cx, cy)
++    val level = anim.level
++    val clarity = engine.clarity
++    val t = anim.t
++    val bands = viz?.bands
++
++    // Camera: shake and a small zoom punch on a break (the background stays under it, so nothing shows at the edges).
++    val sh = engine.shake * unit * 0.012f
++    val shx = if (sh > 0.01f) sin(t * 113f) * sh else 0f
++    val shy = if (sh > 0.01f) cos(t * 97f) * sh else 0f
++    val zm = 1f + engine.zoom * 0.05f
++
++    withTransform({ translate(shx, shy); scale(zm, zm, c) }) {
++        drawBackground(engine, anim, r, pal, bands, c, unit, level, clarity, t, density)
++        if (r.rgMass) drawMass(r, pal, bands, c, unit, clarity, t)
++        drawShocks(engine, r, pal, c, unit, density)
++        drawRingSet(engine, r, pal, c, unit, t, density, level)
++        drawShards(engine, r, pal, c, unit, density)
++        if (r.rgHub) drawHub(engine, r, pal, c, unit, level, density)
++        drawParticles(engine, pal, c, unit, density)
++        drawBalls(engine, r, pal, c, unit, t, density)
++    }
++    // Flash of light on a break.
++    val fl = (engine.flash * 0.32f).coerceIn(0f, 0.8f)
++    if (fl > 0.01f) drawRect(pal.light.copy(alpha = fl))
++    drawCounter(engine, anim, r, measurer, textCache, c, unit, density, durMs)
++    if (r.rgPlan) drawPlan(anim, waves, durMs, density)
++}
++
++private fun DrawScope.drawBackground(
++    engine: RingsEngine, anim: RgAnim, r: RingsPrefs, pal: RgPal, bands: FloatArray?, c: Offset, unit: Float,
++    level: Float, clarity: Float, t: Float, density: Float,
++) {
++    drawRect(pal.dark)
++    // The light behind the rings: brighter on the beat, on a break, and once the ball is free.
++    val glow = (0.35f * r.rgBgGlow + r.rgBeatFlash * level * 0.9f + engine.flash * 0.4f + clarity * r.rgClearBoost).coerceIn(0f, 1.6f)
++    val centre = lerp(pal.mid, pal.light, (glow * 0.6f).coerceIn(0f, 1f))
++    drawRect(
++        Brush.radialGradient(
++            colors = listOf(lerp(centre, pal.light, (glow - 0.6f).coerceIn(0f, 1f)), centre, pal.mid, pal.dark),
++            center = c, radius = unit * 2.6f,
++        ),
++    )
++    if (!r.rgBgLines) return
++    // Fine circle lines, rippling outward, nudged by the spectrum.
++    val count = if (r.rgLowGpu) r.rgBgDensity / 2 else r.rgBgDensity
++    val far = hypot(size.width, size.height)
++    val gap = far / count
++    val lw = (0.8f * r.rgBgLineW * density).coerceAtLeast(0.5f)
++    val drift = (t * unit * 0.12f) % gap
++    for (i in 1..count) {
++        val band = bands?.let { it[i % it.size] } ?: 0f
++        val rad = i * gap - drift + band * gap * 0.5f * r.rgMassReact
++        if (rad <= 0f) continue
++        val wave = 0.5f + 0.5f * sin(i * 0.9f - t * 2.2f)
++        val a = r.rgBgContrast * (0.12f + 0.3f * wave) * (0.6f + 0.6f * glow.coerceAtMost(1f))
++        drawCircle(pal.light.copy(alpha = a.coerceIn(0f, 1f)), rad, c, style = Stroke(lw))
++    }
++}
++
++/** The black mass with spectrum bars along its edge: it covers a lot while the ball is trapped and pulls back once it is free. */
++private fun DrawScope.drawMass(r: RingsPrefs, pal: RgPal, bands: FloatArray?, c: Offset, unit: Float, clarity: Float, t: Float) {
++    val cover = (r.rgMassTrapped + (r.rgMassFree - r.rgMassTrapped) * clarity).coerceIn(0f, 1f)
++    if (cover < 0.02f) return
++    val sweep = cover * 2f * PI.toFloat()
++    val mid = Math.toRadians((t * r.rgMassSpin).toDouble()).toFloat() + 1.2f
++    val bars = r.rgMassBars
++    val k = max(4, (bars * cover).toInt())
++    val base = unit * (0.42f + 0.7f * (1f - cover)) * r.rgMassScale
++    val far = hypot(size.width, size.height)
++    val nb = bands?.size ?: 1
++    fun inner(theta: Float, rad: Float) = Offset(c.x + cos(theta) * rad, c.y + sin(theta) * rad)
++    fun radius(j: Int): Float {
++        val u = abs(j.toFloat() / k - 0.5f) * 2f
++        val amp = bands?.get(((1f - u) * (nb - 1)).toInt().coerceIn(0, nb - 1)) ?: 0.3f
++        return base + amp * r.rgMassReact * unit * 0.5f
++    }
++    val path = Path()
++    val a0 = mid - sweep / 2f
++    path.moveTo(inner(a0, radius(0)).x, inner(a0, radius(0)).y)
++    for (j in 0 until k) {
++        val th = a0 + sweep * j / k
++        val th2 = a0 + sweep * (j + 1) / k
++        val rj = radius(j)
++        if (r.rgMassStyle == RgMassStyle.JAGGED) {
++            val p1 = inner(th, rj); path.lineTo(p1.x, p1.y)
++            val p2 = inner(th2, rj); path.lineTo(p2.x, p2.y)
++        } else {
++            val p = inner(th2, radius(j + 1)); path.lineTo(p.x, p.y)
++        }
++    }
++    for (j in k downTo 0) { val p = inner(a0 + sweep * j / k, far); path.lineTo(p.x, p.y) }
++    path.close()
++    drawPath(path, Color(0xFF04050A).copy(alpha = r.rgMassAlpha))
++}
++
++private fun ringColor(pal: RgPal, i: Int, n: Int): Color = lerp(pal.light, pal.hot, if (n <= 1) 0f else i.toFloat() / (n - 1))
++
++private fun DrawScope.drawRingSet(engine: RingsEngine, r: RingsPrefs, pal: RgPal, c: Offset, unit: Float, t: Float, density: Float, level: Float) {
++    if (engine.free) return
++    val n = engine.total
++    val grow = engine.grow
++    val thick = r.rgThick * density
++    for (i in engine.broken until n) {
++        var rad = engine.ringR(i) * unit * (1f + (1f - grow) * 0.6f)
++        var a = r.rgRingAlpha * grow
++        var col = ringColor(pal, i, n)
++        val hot = engine.ringGlow[i]
++        val isNext = i == engine.broken
++        var jit = 0f
++        if (isNext && r.rgStress && engine.stress > 0f) {
++            val s = engine.stress
++            a *= 0.65f + 0.35f * sin(t * 70f)
++            col = lerp(col, Color.White, s * 0.7f)
++            jit = s * 2.5f * density * sin(t * 140f)
++            rad += jit
++        }
++        col = lerp(col, Color.White, (hot * 0.6f).coerceIn(0f, 1f))
++        val w = thick * (1f + hot * 0.8f)
++        if (!r.rgLowGpu && r.rgGlow > 0f) {
++            drawCircle(col.copy(alpha = (0.10f * r.rgGlow * a).coerceIn(0f, 1f)), rad, c, style = Stroke(w * 4.2f))
++            drawCircle(col.copy(alpha = (0.20f * r.rgGlow * a).coerceIn(0f, 1f)), rad, c, style = Stroke(w * 2.2f))
++        }
++        val spin = engine.ringAngle[i] * 180f / PI.toFloat()
++        when (r.rgStyle) {
++            RgRingStyle.SOLID -> drawCircle(col.copy(alpha = a.coerceIn(0f, 1f)), rad, c, style = Stroke(w))
++            RgRingStyle.DOUBLE -> {
++                drawCircle(col.copy(alpha = a.coerceIn(0f, 1f)), rad - w * 0.9f, c, style = Stroke(w * 0.55f))
++                drawCircle(col.copy(alpha = a.coerceIn(0f, 1f)), rad + w * 0.9f, c, style = Stroke(w * 0.55f))
++            }
++            RgRingStyle.SEGMENTED -> {
++                val seg = 360f / r.rgSegments
++                for (s in 0 until r.rgSegments) drawArc(
++                    col.copy(alpha = a.coerceIn(0f, 1f)), spin + s * seg, seg * 0.72f, false,
++                    Offset(c.x - rad, c.y - rad), Size(rad * 2f, rad * 2f), style = Stroke(w, cap = StrokeCap.Round),
++                )
++            }
++            RgRingStyle.DOTTED -> {
++                val m = r.rgSegments * 3
++                for (s in 0 until m) {
++                    val ang = Math.toRadians((spin + 360f * s / m).toDouble()).toFloat()
++                    drawCircle(col.copy(alpha = a.coerceIn(0f, 1f)), w * 0.7f, Offset(c.x + cos(ang) * rad, c.y + sin(ang) * rad))
++                }
++            }
++        }
++    }
++}
++
++private fun DrawScope.drawShards(engine: RingsEngine, r: RingsPrefs, pal: RgPal, c: Offset, unit: Float, density: Float) {
++    for (s in 0 until RingsEngine.MAXS) {
++        val life = engine.sLife[s]
++        if (life <= 0f) continue
++        val a = (life / engine.sMax[s]).coerceIn(0f, 1f)
++        val rad = engine.sR[s] * unit
++        val col = lerp(ringColor(pal, engine.sRing[s], engine.total), Color.White, 0.5f * a)
++        drawArc(
++            col.copy(alpha = a), (engine.sA[s] * 180f / PI.toFloat()), (engine.sSweep[s] * 180f / PI.toFloat()), false,
++            Offset(c.x - rad, c.y - rad), Size(rad * 2f, rad * 2f), style = Stroke(r.rgThick * density * (0.6f + a), cap = StrokeCap.Round),
++        )
++    }
++}
++
++private fun DrawScope.drawShocks(engine: RingsEngine, r: RingsPrefs, pal: RgPal, c: Offset, unit: Float, density: Float) {
++    for (i in 0 until RingsEngine.MAXSW) {
++        val life = engine.swLife[i]
++        if (life <= 0f) continue
++        val p = 1f - life
++        val rad = (engine.swR[i] + p * 0.85f) * unit
++        drawCircle(pal.light.copy(alpha = (life * 0.55f).coerceIn(0f, 1f)), rad, c, style = Stroke((6f * (1f - p) + 1f) * density))
++    }
++}
++
++private fun DrawScope.drawHub(engine: RingsEngine, r: RingsPrefs, pal: RgPal, c: Offset, unit: Float, level: Float, density: Float) {
++    val rad = r.rgInnerR * r.rgHubSize * unit
++    drawCircle(Color(0xFF070910).copy(alpha = r.rgHubFill), rad, c)
++    val a = (level * 1.1f * r.rgHubFlash + engine.hubPulse * r.rgHubFlash).coerceIn(0f, 1f)
++    if (a > 0.02f) {
++        if (!r.rgLowGpu) drawCircle(pal.light.copy(alpha = a * 0.35f), rad, c, style = Stroke(9f * density))
++        drawCircle(Color.White.copy(alpha = a), rad, c, style = Stroke(2.2f * density))
++    }
++}
++
++private fun DrawScope.drawParticles(engine: RingsEngine, pal: RgPal, c: Offset, unit: Float, density: Float) {
++    for (i in 0 until RingsEngine.MAXP) {
++        val life = engine.plife[i]
++        if (life <= 0f) continue
++        val a = (life / engine.pmax[i]).coerceIn(0f, 1f)
++        val hue = engine.phue[i]
++        val col = if (hue < 0f) Color.White else hsvOf(hue * 360f, 0.55f, 1f)
++        drawCircle(col.copy(alpha = a), (engine.psize[i] * 1.6f * a + 0.6f) * density, Offset(c.x + engine.px[i] * unit, c.y + engine.py[i] * unit))
++    }
++}
++
++private fun DrawScope.drawBalls(engine: RingsEngine, r: RingsPrefs, pal: RgPal, c: Offset, unit: Float, t: Float, density: Float) {
++    val rad = r.rgBallR * unit
++    for (b in 0 until engine.nBalls) {
++        if (engine.gone[b]) continue
++        val col = when (r.rgBallColor) {
++            RgBallColor.CYCLE_HIT -> hsvOf(engine.bHue[b] * 360f, 0.75f, 1f)
++            RgBallColor.RAINBOW -> hsvOf(t * 40f + b * 60f, 0.7f, 1f)
++            RgBallColor.PALETTE -> pal.hot
++            RgBallColor.WHITE -> Color.White
++        }
++        // The comet's tail.
++        val len = engine.trailLen[b]
++        var px = c.x + engine.bx[b] * unit; var py = c.y + engine.by[b] * unit
++        for (k in 1 until len) {
++            val idx = ((engine.trailHead[b] - k) % RingsEngine.MAXT + RingsEngine.MAXT) % RingsEngine.MAXT
++            val x = c.x + engine.trailX[b][idx] * unit; val y = c.y + engine.trailY[b][idx] * unit
++            val f = 1f - k.toFloat() / len
++            drawLine(col.copy(alpha = 0.55f * f), Offset(px, py), Offset(x, y), strokeWidth = (rad * 1.5f * f * r.rgTrailW).coerceAtLeast(0.6f), cap = StrokeCap.Round)
++            px = x; py = y
++        }
++        val p = Offset(c.x + engine.bx[b] * unit, c.y + engine.by[b] * unit)
++        if (r.rgBallGlow > 0f) {
++            drawCircle(col.copy(alpha = (0.16f * r.rgBallGlow).coerceIn(0f, 1f)), rad * 3.6f, p)
++            drawCircle(col.copy(alpha = (0.30f * r.rgBallGlow).coerceIn(0f, 1f)), rad * 2.0f, p)
++        }
++        drawCircle(col, rad, p)
++        drawCircle(Color.White.copy(alpha = 0.9f), rad * 0.45f, p)
++    }
++}
++
++private fun DrawScope.drawCounter(
++    engine: RingsEngine, anim: RgAnim, r: RingsPrefs, measurer: TextMeasurer, cache: HashMap<String, TextLayoutResult>,
++    c: Offset, unit: Float, density: Float, durMs: Long,
++) {
++    if (r.rgCounter == RgCounter.NONE) return
++    val text = when (r.rgCounter) {
++        RgCounter.PROGRESS -> (r.rgCounterStart * (1f - (anim.posMs.toFloat() / max(durMs, 1L))).coerceIn(0f, 1f)).toInt().toString()
++        RgCounter.RINGS_LEFT -> (if (engine.free) 0 else engine.total - engine.broken).toString()
++        RgCounter.SECONDS_TO_BREAK -> if (engine.timeToBreak.isFinite()) ceil(engine.timeToBreak.coerceAtLeast(0f)).toInt().toString() else "0"
++        RgCounter.ELAPSED -> (anim.posMs / 1000L).toString()
++        RgCounter.NONE -> return
++    }
++    val px = (unit * 0.2f * r.rgCounterSize).toInt()
++    val key = "$text|$px|${r.rgCounterBold}"
++    val lay = cache.getOrPut(key) {
++        if (cache.size > 64) cache.clear()
++        measurer.measure(text, TextStyle(fontSize = px.toSp(), fontWeight = if (r.rgCounterBold) FontWeight.Bold else FontWeight.Medium))
++    }
++    drawText(
++        lay, color = Color.White.copy(alpha = r.rgCounterAlpha),
++        topLeft = Offset(c.x - lay.size.width / 2f + r.rgCounterX * density, c.y - lay.size.height / 2f + r.rgCounterY * density),
++    )
++}
++
++/** A thin line at the bottom: where each ring will break, the best part, and the song's position. */
++private fun DrawScope.drawPlan(anim: RgAnim, waves: List<RingsWave>, durMs: Long, density: Float) {
++    if (durMs <= 0L) return
++    val x0 = size.width * 0.1f; val x1 = size.width * 0.9f
++    val y = size.height - 28f * density
++    drawLine(Color.White.copy(alpha = 0.25f), Offset(x0, y), Offset(x1, y), strokeWidth = 2f * density)
++    for (wv in waves) {
++        for ((k, b) in wv.breaks.withIndex()) {
++            val x = x0 + (x1 - x0) * (b.toFloat() / durMs).coerceIn(0f, 1f)
++            val last = k == wv.breaks.lastIndex
++            drawLine(if (last) Color(0xFFFFD54F) else Color.White.copy(alpha = 0.8f), Offset(x, y - (if (last) 9f else 5f) * density), Offset(x, y + (if (last) 9f else 5f) * density), strokeWidth = (if (last) 3f else 2f) * density)
++        }
++    }
++    val px = x0 + (x1 - x0) * (anim.posMs.toFloat() / durMs).coerceIn(0f, 1f)
++    drawCircle(Color.White, 4f * density, Offset(px, y))
 +}
 diff --git a/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt b/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt
 new file mode 100644
-index 0000000..6e8702e
+index 0000000..24c5de3
 --- /dev/null
 +++ b/app/src/main/java/com/prism/music/ui/player/TimelinePlayer.kt
 @@ -0,0 +1,487 @@
@@ -3861,12 +4870,12 @@ index 0000000..6e8702e
 +import com.prism.music.data.prefs.TlAnim
 +
 +/** One sung word of the Timeline player: [s] to [e] is when it is sung, [be] where its block ends, [line] the line it belongs to. */
-+internal class TlWord(val text: String, val s: Long, val e: Long, val be: Long, val line: Int)
++private class TlWord(val text: String, val s: Long, val e: Long, val be: Long, val line: Int)
 +
 +private class TlRaw(val text: String, val s: Long, val e: Long, val line: Int)
 +
 +/** A line as the Timeline player shows it under the lane: when it starts, and where its first word is in the word list. */
-+internal class TlLine(val start: Long, val first: Int, val count: Int)
++private class TlLine(val start: Long, val first: Int, val count: Int)
 +
 +/**
 + * A playhead that moves on every frame. The player reports its position in steps (the audio clock is read in chunks, 20 to
@@ -3874,7 +4883,7 @@ index 0000000..6e8702e
 + * a constant pace; the player's position only fixes where it is: a reading is never behind the clock (the freshest reading is
 + * the true one), a seek or a pause puts it right on the reading, and it eases back 10 ms a second to follow a slower audio clock.
 + */
-+internal class SmoothClock {
++private class SmoothClock {
 +    private var offset = 0.0
 +    private var ready = false
 +    private var lastT = 0.0
@@ -3900,7 +4909,7 @@ index 0000000..6e8702e
 + * moves every word earlier or later. A word never runs on past the start of the next one, even across lines, so blocks can't
 + * overlap; its block is at most [maxBlock] long (what is held after that is drawn as a held note).
 + */
-+internal fun timelineWords(lines: List<LyricLine>, pace: Int, nudge: Int, maxBlock: Int): Pair<List<TlWord>, List<TlLine>> {
++private fun timelineWords(lines: List<LyricLine>, pace: Int, nudge: Int, maxBlock: Int): Pair<List<TlWord>, List<TlLine>> {
 +    val real = lines.filter { !it.isGap && it.text.isNotBlank() }
 +    val raw = ArrayList<TlRaw>()
 +    val out = ArrayList<TlLine>()
@@ -4391,7 +5400,7 @@ index 767c605..f426827 100644
                              Spot(PlayerPart.SHUFFLE_REPEAT) { Icon(PrismIcons.Repeat, null, Modifier.size(16.dp), tint = Ink) }
                          }
 diff --git a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
-index 004c82b..b942732 100644
+index 004c82b..e770e3e 100644
 --- a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 +++ b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 @@ -172,11 +172,33 @@ internal fun PlayerLayoutRows() {
@@ -4433,7 +5442,7 @@ index 004c82b..b942732 100644
          PlayerBackground.GRADIENT -> SliderRow(
              tr(R.string.gradient_depth), s.view.gradientDepth, 0f..1f, ::percent, info = tr(R.string.gradient_depth_info), changed = ch("player_gradient_depth"),
          ) { prefs.setGradientDepth(it) }
-@@ -292,6 +314,185 @@ internal fun PlayerCoverRows() {
+@@ -292,6 +314,272 @@ internal fun PlayerCoverRows() {
      SliderRow(
          tr(R.string.cover_corners), s.player.artCorners.toFloat(), 0f..32f, { artCornerWords(it.roundToInt()) }, steps = 7, changed = ch("player_art_corners"),
      ) { prefs.setPlayerArtCorners(it.roundToInt()) }
@@ -4576,33 +5585,120 @@ index 004c82b..b942732 100644
 +    SliderRow("Timeline: size of the cover", s.player.tlCoverSize, 0.6f..3f, { "${(it * 100).roundToInt()}%" }) { prefs.setTlCoverSize(it) }
 +    SliderRow("Timeline: speed of words in lines timed only as a whole", s.player.tlPace.toFloat(), 40f..160f, { "${it.roundToInt()} ms per letter" }) { prefs.setTlPace(it.roundToInt()) }
 +    SliderRow("Timeline: words earlier / later", s.player.tlNudge.toFloat(), -1500f..1500f, { "${it.roundToInt()} ms" }, info = "Moves every block. Negative shows the words earlier.") { prefs.setTlNudge(it.roundToInt()) }
-+    InkSettingsHeader("Ring Escape player")
-+    SwitchRow("Ring Escape player", s.player.ringPlayer, info = "A ball bounces in a circle inside a field of rings. The music is muffled while the ball is trapped and goes clear the moment it breaks out, in short bursts around the best part of the song. Turning it on turns the other themes off.") { prefs.setRingPlayer(it) }
-+    SwitchRow("Ring Escape: muffle the music while the ball is trapped", s.player.ringMuffle, info = "Only while this player is open.") { prefs.setRingMuffle(it) }
-+    SliderRow("Ring Escape: muffle cutoff", s.player.ringCutoff.toFloat(), 800f..6000f, { "${it.roundToInt()} Hz" }, info = "Sound above this is cut. Lower is more muffled.") { prefs.setRingCutoff(it.roundToInt()) }
-+    SliderRow("Ring Escape: how fast the muffle closes in", s.player.ringRelease.toFloat(), 20f..400f, { "${it.roundToInt()} ms" }, info = "Clear sound always returns at once.") { prefs.setRingRelease(it.roundToInt()) }
-+    SliderRow("Ring Escape: length of the best-part window", s.player.ringWindow.toFloat(), 8f..60f, { "${it.roundToInt()} s" }, info = "Break-outs happen only from the start of the best part to this far on, never before it.") { prefs.setRingWindow(it.roundToInt()) }
-+    SliderRow("Ring Escape: number of break-outs", s.player.ringBursts.toFloat(), 1f..8f, { "${it.roundToInt()}" }) { prefs.setRingBursts(it.roundToInt()) }
-+    SliderRow("Ring Escape: how long each break-out lasts", s.player.ringBurst, 1.5f..10f, { "${"%.1f".format(it)} s" }) { prefs.setRingBurst(it) }
-+    SliderRow("Ring Escape: trapped time between break-outs", s.player.ringBurstGap, 0.5f..8f, { "${"%.1f".format(it)} s" }) { prefs.setRingBurstGap(it) }
-+    SwitchRow("Ring Escape: start each break-out on a lyric line", s.player.ringSnap) { prefs.setRingSnap(it) }
-+    SliderRow("Ring Escape: ball speed", s.player.ringBallSpeed, 1.5f..8f, { "${"%.1f".format(it)} circles per second" }) { prefs.setRingBallSpeed(it) }
-+    SliderRow("Ring Escape: bounciness", s.player.ringBounce, 0.8f..1.1f, { "${(it * 100).roundToInt()}%" }, info = "100% loses no speed at a bounce.") { prefs.setRingBounce(it) }
-+    SliderRow("Ring Escape: gravity", s.player.ringGravity, 0f..3f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingGravity(it) }
-+    SliderRow("Ring Escape: size of the ball", s.player.ringBallSize, 0.5f..2.5f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingBallSize(it) }
-+    SliderRow("Ring Escape: length of the ball trail", s.player.ringTrail, 0f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingTrail(it) }
-+    SliderRow("Ring Escape: size of the circle", s.player.ringArena, 0.3f..0.7f, { "${(it * 100).roundToInt()}%" }, info = "As a share of the screen width.") { prefs.setRingArena(it) }
-+    SliderRow("Ring Escape: rings drawn", s.player.ringCount.toFloat(), 60f..500f, { "${it.roundToInt()}" }, info = "More rings look finer but draw slower.") { prefs.setRingCount(it.roundToInt()) }
-+    SliderRow("Ring Escape: rings counted from", s.player.ringTotal.toFloat(), 100f..5000f, { "${it.roundToInt()}" }) { prefs.setRingTotal(it.roundToInt()) }
-+    PickListRow("Ring Escape: ring colour", com.prism.music.data.prefs.RingTone.entries, s.player.ringTone, { it.label }) { prefs.setRingTone(it) }
-+    SliderRow("Ring Escape: glow when the ball is out", s.player.ringBloom, 0f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingBloom(it) }
-+    SliderRow("Ring Escape: sparks", s.player.ringSparks, 0f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingSparks(it) }
-+    SliderRow("Ring Escape: turning speed of the rings", s.player.ringSpin, 0f..30f, { "${it.roundToInt()}° per second" }) { prefs.setRingSpin(it) }
-+    PickListRow("Ring Escape: the middle of the circle", com.prism.music.data.prefs.RingCentre.entries, s.player.ringCentre, { it.label }) { prefs.setRingCentre(it) }
-+    SwitchRow("Ring Escape: show the lyric line", s.player.ringLyrics) { prefs.setRingLyrics(it) }
-+    SliderRow("Ring Escape: lyric line up / down", s.player.ringLyricsY.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setRingLyricsY(it.roundToInt()) }
-+    SliderRow("Ring Escape: size of the lyric line", s.player.ringLyricsSize, 0.6f..2f, { "${(it * 100).roundToInt()}%" }) { prefs.setRingLyricsSize(it) }
-+    SwitchRow("Ring Escape: show the song name", s.player.ringShowTitle) { prefs.setRingShowTitle(it) }
++    InkSettingsHeader("Rings player")
++    SwitchRow("Rings player", s.player.ringsPlayer, info = "A ball bounces inside rings and breaks out of them, timed to the song: the last ring breaks at the best part (your own, the most replayed part, or the chorus). The music is muffled while the ball is trapped and turns crystal clear when it breaks out. Turning it on turns the ink and timeline players off.") { prefs.setRingsPlayer(it) }
++    InkSettingsHeader("Rings player: timing")
++    PickListRow("Rings: how the breaks are spread", com.prism.music.data.prefs.RgBreakMode.entries, s.player.rings.rgBreakMode, { it.label }) { prefs.setRgBreakMode(it) }
++    SwitchRow("Rings: aim the last break at the best part", s.player.rings.rgUseBest, info = "Off puts it at the fallback place below instead.") { prefs.setRgUseBest(it) }
++    SliderRow("Rings: where the last break goes with no best part", s.player.rings.rgFallback.toFloat(), 25f..90f, { "${it.roundToInt()}%" }, info = "Share of the song. Used when the song has no best part yet.") { prefs.setRgFallback(it.roundToInt()) }
++    SliderRow("Rings: how many rings", s.player.rings.rgRings.toFloat(), 2f..10f, { "${it.roundToInt()}" }, info = "The ball must break through each one.") { prefs.setRgRings(it.roundToInt()) }
++    SliderRow("Rings: first ring breaks no sooner than", s.player.rings.rgIntroMs.toFloat(), 1500f..30000f, { "${it.roundToInt()} ms" }) { prefs.setRgIntroMs(it.roundToInt()) }
++    SliderRow("Rings: last break earlier / later than the best part", s.player.rings.rgFinalOffset.toFloat(), -4000f..4000f, { "${it.roundToInt()} ms" }, info = "Negative breaks out a little before the best part starts, so the sound is already clear when it hits.") { prefs.setRgFinalOffset(it.roundToInt()) }
++    SliderRow("Rings: shortest time between two breaks", s.player.rings.rgMinGap.toFloat(), 800f..12000f, { "${it.roundToInt()} ms" }) { prefs.setRgMinGap(it.roundToInt()) }
++    SliderRow("Rings: how much faster the breaks come near the end", s.player.rings.rgAccel, 1.0f..3.5f, { "${"%.2f".format(it)}" }, info = "1 = evenly spaced. Higher = the breaks bunch up just before the best part.") { prefs.setRgAccel(it) }
++    SwitchRow("Rings: aim the ball at the wall on the beat", s.player.rings.rgHoming, info = "A moment before each break the ball flies straight at the ring, so it hits just as the break happens.") { prefs.setRgHoming(it) }
++    SliderRow("Rings: how long the ball aims before a break", s.player.rings.rgHomingMs.toFloat(), 300f..2500f, { "${it.roundToInt()} ms" }) { prefs.setRgHomingMs(it.roundToInt()) }
++    PickListRow("Rings: after the last ring breaks", com.prism.music.data.prefs.RgAfter.entries, s.player.rings.rgAfter, { it.label }) { prefs.setRgAfter(it) }
++    SliderRow("Rings: new rings close in after", s.player.rings.rgRetrapDelay.toFloat(), 6f..90f, { "${it.roundToInt()} s" }, info = "Only with 'Trap again'. Needs enough song left.") { prefs.setRgRetrapDelay(it.roundToInt()) }
++    SliderRow("Rings: rings in the second round", s.player.rings.rgSecondRings.toFloat(), 1f..8f, { "${it.roundToInt()}" }, info = "Only with 'Trap again'. The second round ends at the song's next replay peak.") { prefs.setRgSecondRings(it.roundToInt()) }
++    InkSettingsHeader("Rings player: sound")
++    SwitchRow("Rings: muffle the music while the ball is trapped", s.player.rings.rgMuffle, info = "The music goes dull, as if behind a wall, and turns crystal clear the moment the last ring breaks.") { prefs.setRgMuffle(it) }
++    PickListRow("Rings: how the sound opens up", com.prism.music.data.prefs.RgMuffleMode.entries, s.player.rings.rgMuffleMode, { it.label }) { prefs.setRgMuffleMode(it) }
++    SliderRow("Rings: muffled sound, how dull", s.player.rings.rgMuffleHz.toFloat(), 120f..3000f, { "${it.roundToInt()} Hz" }, info = "The highest pitch let through while trapped. Lower is duller.") { prefs.setRgMuffleHz(it.roundToInt()) }
++    SliderRow("Rings: with 'opens a little with every ring', the highest dullness", s.player.rings.rgStepHz.toFloat(), 400f..9000f, { "${it.roundToInt()} Hz" }, info = "The sound just before the last ring breaks.") { prefs.setRgStepHz(it.roundToInt()) }
++    SliderRow("Rings: clear sound, how bright", s.player.rings.rgClearHz.toFloat(), 8000f..20000f, { "${it.roundToInt()} Hz" }, info = "20000 is the music untouched.") { prefs.setRgClearHz(it.roundToInt()) }
++    PickListRow("Rings: how steep the muffling is", com.prism.music.data.prefs.RgSlope.entries, s.player.rings.rgSlope, { it.label }) { prefs.setRgSlope(it) }
++    SliderRow("Rings: music quieter while trapped", s.player.rings.rgDipDb, 0.0f..12.0f, { "${"%.1f".format(it)} dB" }, info = "Makes the clear sound hit harder.") { prefs.setRgDipDb(it) }
++    SliderRow("Rings: how fast the sound closes in", s.player.rings.rgCloseMs.toFloat(), 20f..2000f, { "${it.roundToInt()} ms" }, info = "When rings close in again.") { prefs.setRgCloseMs(it.roundToInt()) }
++    SliderRow("Rings: how fast the sound opens on a break", s.player.rings.rgOpenMs.toFloat(), 10f..1500f, { "${it.roundToInt()} ms" }) { prefs.setRgOpenMs(it.roundToInt()) }
++    SliderRow("Rings: sound earlier / later than the picture", s.player.rings.rgAudioLead.toFloat(), -600f..900f, { "${it.roundToInt()} ms" }, info = "Sound reaches the speaker a moment after it is made. Raise this if the clear sound comes after the ring breaks.") { prefs.setRgAudioLead(it.roundToInt()) }
++    InkSettingsHeader("Rings player: the rings")
++    SliderRow("Rings: overall size", s.player.rings.rgSize, 0.5f..1.4f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgSize(it) }
++    SliderRow("Rings: left / right", s.player.rings.rgX.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setRgX(it.roundToInt()) }
++    SliderRow("Rings: up / down", s.player.rings.rgY.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setRgY(it.roundToInt()) }
++    SliderRow("Rings: smallest ring", s.player.rings.rgInnerR, 0.12f..0.6f, { "${(it * 100).roundToInt()}%" }, info = "Share of the outer size.") { prefs.setRgInnerR(it) }
++    SliderRow("Rings: biggest ring", s.player.rings.rgOuterR, 0.5f..1.3f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgOuterR(it) }
++    PickListRow("Rings: ring style", com.prism.music.data.prefs.RgRingStyle.entries, s.player.rings.rgStyle, { it.label }) { prefs.setRgStyle(it) }
++    SliderRow("Rings: thickness", s.player.rings.rgThick, 1.0f..14.0f, { "${"%.1f".format(it)} dp" }) { prefs.setRgThick(it) }
++    SliderRow("Rings: glow", s.player.rings.rgGlow, 0.0f..2.5f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgGlow(it) }
++    SliderRow("Rings: pieces per ring", s.player.rings.rgSegments.toFloat(), 3f..40f, { "${it.roundToInt()}" }, info = "For the segmented and dotted styles.") { prefs.setRgSegments(it.roundToInt()) }
++    SliderRow("Rings: turning speed", s.player.rings.rgSpin, -180.0f..180.0f, { "${it.roundToInt()}°/s" }) { prefs.setRgSpin(it) }
++    SwitchRow("Rings: neighbouring rings turn opposite ways", s.player.rings.rgSpinAlt) { prefs.setRgSpinAlt(it) }
++    SliderRow("Rings: strength of the lines", s.player.rings.rgRingAlpha, 0.2f..1.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgRingAlpha(it) }
++    SwitchRow("Rings: a ring flickers just before it breaks", s.player.rings.rgStress) { prefs.setRgStress(it) }
++    InkSettingsHeader("Rings player: the ball")
++    SliderRow("Rings: ball size", s.player.rings.rgBallR, 0.02f..0.12f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgBallR(it) }
++    SliderRow("Rings: how many balls", s.player.rings.rgBalls.toFloat(), 1f..6f, { "${it.roundToInt()}" }, info = "They bounce off each other too.") { prefs.setRgBalls(it.roundToInt()) }
++    PickListRow("Rings: ball colour", com.prism.music.data.prefs.RgBallColor.entries, s.player.rings.rgBallColor, { it.label }) { prefs.setRgBallColor(it) }
++    SliderRow("Rings: ball glow", s.player.rings.rgBallGlow, 0.0f..2.5f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgBallGlow(it) }
++    SliderRow("Rings: length of the ball's trail", s.player.rings.rgTrail.toFloat(), 0f..80f, { "${it.roundToInt()}" }) { prefs.setRgTrail(it.roundToInt()) }
++    SliderRow("Rings: thickness of the trail", s.player.rings.rgTrailW, 0.3f..2.5f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgTrailW(it) }
++    SliderRow("Rings: gravity", s.player.rings.rgGravity, 0.0f..4.0f, { "${"%.2f".format(it)}" }) { prefs.setRgGravity(it) }
++    PickListRow("Rings: gravity direction", com.prism.music.data.prefs.RgGravity.entries, s.player.rings.rgGravityDir, { it.label }) { prefs.setRgGravityDir(it) }
++    SliderRow("Rings: bounciness", s.player.rings.rgBounce, 0.5f..1.05f, { "${"%.2f".format(it)}" }, info = "Over 1 adds energy at every bounce.") { prefs.setRgBounce(it) }
++    SliderRow("Rings: air drag", s.player.rings.rgDrag, 0.0f..1.0f, { "${"%.2f".format(it)}" }) { prefs.setRgDrag(it) }
++    SliderRow("Rings: kick on every beat", s.player.rings.rgBeatKick, 0.0f..2.5f, { "${(it * 100).roundToInt()}%" }, info = "The ball is knocked on each beat of the music.") { prefs.setRgBeatKick(it) }
++    SliderRow("Rings: slowest the ball may go", s.player.rings.rgMinSpeed, 0.0f..3.0f, { "${"%.2f".format(it)}" }, info = "Keeps it lively instead of settling at the bottom.") { prefs.setRgMinSpeed(it) }
++    SliderRow("Rings: fastest the ball may go", s.player.rings.rgMaxSpeed, 1.5f..8.0f, { "${"%.2f".format(it)}" }) { prefs.setRgMaxSpeed(it) }
++    SliderRow("Rings: how much a turning ring drags the ball", s.player.rings.rgGrip, 0.0f..0.6f, { "${"%.2f".format(it)}" }) { prefs.setRgGrip(it) }
++    SwitchRow("Rings: the middle circle is solid", s.player.rings.rgHubSolid, info = "The ball bounces off it.") { prefs.setRgHubSolid(it) }
++    SwitchRow("Rings: freeze the ball when paused", s.player.rings.rgFreeze) { prefs.setRgFreeze(it) }
++    InkSettingsHeader("Rings player: when a ring breaks")
++    SliderRow("Rings: pieces a ring breaks into", s.player.rings.rgShards.toFloat(), 4f..48f, { "${it.roundToInt()}" }) { prefs.setRgShards(it.roundToInt()) }
++    SliderRow("Rings: sparks", s.player.rings.rgSparks.toFloat(), 0f..400f, { "${it.roundToInt()}" }) { prefs.setRgSparks(it.roundToInt()) }
++    SwitchRow("Rings: a shock ring spreads out", s.player.rings.rgShock) { prefs.setRgShock(it) }
++    SliderRow("Rings: flash of light", s.player.rings.rgFlash, 0.0f..2.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgFlash(it) }
++    SliderRow("Rings: shake the picture", s.player.rings.rgShake, 0.0f..3.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgShake(it) }
++    SliderRow("Rings: zoom punch", s.player.rings.rgZoom, 0.0f..1.5f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgZoom(it) }
++    SliderRow("Rings: slow motion for", s.player.rings.rgSlowMs.toFloat(), 0f..2000f, { "${it.roundToInt()} ms" }, info = "The picture slows for a moment after a break. The music does not.") { prefs.setRgSlowMs(it.roundToInt()) }
++    SliderRow("Rings: how slow the slow motion is", s.player.rings.rgSlowScale, 0.1f..1.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgSlowScale(it) }
++    SwitchRow("Rings: sparks where the ball hits a ring", s.player.rings.rgHitSparks) { prefs.setRgHitSparks(it) }
++    InkSettingsHeader("Rings player: background")
++    PickListRow("Rings: colours", com.prism.music.data.prefs.RgPalette.entries, s.player.rings.rgPalette, { it.label }) { prefs.setRgPalette(it) }
++    SliderRow("Rings: turn the colours", s.player.rings.rgHue.toFloat(), -180f..180f, { "${it.roundToInt()}°" }) { prefs.setRgHue(it.roundToInt()) }
++    SliderRow("Rings: colour strength", s.player.rings.rgSat, 0.0f..1.6f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgSat(it) }
++    SliderRow("Rings: brightness", s.player.rings.rgBright, 0.4f..1.6f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgBright(it) }
++    SwitchRow("Rings: fine circle lines in the background", s.player.rings.rgBgLines, info = "The ripple pattern of the videos.") { prefs.setRgBgLines(it) }
++    SliderRow("Rings: how many lines", s.player.rings.rgBgDensity.toFloat(), 40f..320f, { "${it.roundToInt()}" }) { prefs.setRgBgDensity(it.roundToInt()) }
++    SliderRow("Rings: thickness of the lines", s.player.rings.rgBgLineW, 0.4f..3.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgBgLineW(it) }
++    SliderRow("Rings: how much the lines show", s.player.rings.rgBgContrast, 0.0f..1.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgBgContrast(it) }
++    SliderRow("Rings: glow behind the rings", s.player.rings.rgBgGlow, 0.0f..2.5f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgBgGlow(it) }
++    SliderRow("Rings: background flash on the beat", s.player.rings.rgBeatFlash, 0.0f..2.5f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgBeatFlash(it) }
++    SliderRow("Rings: extra light once the ball is free", s.player.rings.rgClearBoost, 0.0f..1.5f, { "${(it * 100).roundToInt()}%" }, info = "The picture goes bright as the sound turns clear.") { prefs.setRgClearBoost(it) }
++    SwitchRow("Rings: lighter drawing", s.player.rings.rgLowGpu, info = "Fewer lines and no soft glow layers. Better for a long screen recording on a warm phone.") { prefs.setRgLowGpu(it) }
++    InkSettingsHeader("Rings player: the dark mass")
++    SwitchRow("Rings: dark mass with spectrum bars", s.player.rings.rgMass) { prefs.setRgMass(it) }
++    SliderRow("Rings: how much it covers while trapped", s.player.rings.rgMassTrapped, 0.0f..1.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgMassTrapped(it) }
++    SliderRow("Rings: how much it covers once free", s.player.rings.rgMassFree, 0.0f..1.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgMassFree(it) }
++    SliderRow("Rings: bars on its edge", s.player.rings.rgMassBars.toFloat(), 24f..260f, { "${it.roundToInt()}" }) { prefs.setRgMassBars(it.roundToInt()) }
++    SliderRow("Rings: how much the bars move with the music", s.player.rings.rgMassReact, 0.0f..2.5f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgMassReact(it) }
++    SliderRow("Rings: turning speed of the mass", s.player.rings.rgMassSpin, -90.0f..90.0f, { "${it.roundToInt()}°/s" }) { prefs.setRgMassSpin(it) }
++    PickListRow("Rings: edge of the mass", com.prism.music.data.prefs.RgMassStyle.entries, s.player.rings.rgMassStyle, { it.label }) { prefs.setRgMassStyle(it) }
++    SliderRow("Rings: strength of the mass", s.player.rings.rgMassAlpha, 0.0f..1.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgMassAlpha(it) }
++    SliderRow("Rings: size of the mass", s.player.rings.rgMassScale, 0.5f..1.8f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgMassScale(it) }
++    InkSettingsHeader("Rings player: middle and number")
++    SwitchRow("Rings: dark circle in the middle", s.player.rings.rgHub) { prefs.setRgHub(it) }
++    SliderRow("Rings: size of the middle circle", s.player.rings.rgHubSize, 0.4f..1.3f, { "${(it * 100).roundToInt()}%" }, info = "Relative to the smallest ring.") { prefs.setRgHubSize(it) }
++    SliderRow("Rings: light around it on the beat", s.player.rings.rgHubFlash, 0.0f..2.5f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgHubFlash(it) }
++    SliderRow("Rings: how solid the middle circle is", s.player.rings.rgHubFill, 0.0f..1.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgHubFill(it) }
++    PickListRow("Rings: the number in the middle", com.prism.music.data.prefs.RgCounter.entries, s.player.rings.rgCounter, { it.label }) { prefs.setRgCounter(it) }
++    SliderRow("Rings: number it starts from", s.player.rings.rgCounterStart.toFloat(), 100f..9999f, { "${it.roundToInt()}" }, info = "For 'counts down with the song'.") { prefs.setRgCounterStart(it.roundToInt()) }
++    SliderRow("Rings: size of the number", s.player.rings.rgCounterSize, 0.4f..2.5f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgCounterSize(it) }
++    SwitchRow("Rings: number in bold", s.player.rings.rgCounterBold) { prefs.setRgCounterBold(it) }
++    SliderRow("Rings: strength of the number", s.player.rings.rgCounterAlpha, 0.0f..1.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgCounterAlpha(it) }
++    SliderRow("Rings: number left / right", s.player.rings.rgCounterX.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setRgCounterX(it.roundToInt()) }
++    SliderRow("Rings: number up / down", s.player.rings.rgCounterY.toFloat(), -300f..300f, { "${it.roundToInt()} dp" }) { prefs.setRgCounterY(it.roundToInt()) }
++    InkSettingsHeader("Rings player: song and tag")
++    SwitchRow("Rings: show the cover and song", s.player.rings.rgShowMeta, info = "Swiping left or right on them changes the song.") { prefs.setRgShowMeta(it) }
++    SwitchRow("Rings: cover and song at the top", s.player.rings.rgMetaTop, info = "Off puts them at the bottom.") { prefs.setRgMetaTop(it) }
++    PickListRow("Rings: cover and song: side", com.prism.music.data.prefs.TlAlign.entries, s.player.rings.rgMetaAlign, { it.label }) { prefs.setRgMetaAlign(it) }
++    SliderRow("Rings: cover and song: left / right", s.player.rings.rgMetaX.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setRgMetaX(it.roundToInt()) }
++    SliderRow("Rings: cover and song: up / down", s.player.rings.rgMetaY.toFloat(), -400f..400f, { "${it.roundToInt()} dp" }) { prefs.setRgMetaY(it.roundToInt()) }
++    SliderRow("Rings: size of the song name", s.player.rings.rgMetaSize, 0.6f..2.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgMetaSize(it) }
++    SliderRow("Rings: size of the cover", s.player.rings.rgCoverSize, 0.6f..3.0f, { "${(it * 100).roundToInt()}%" }) { prefs.setRgCoverSize(it) }
++    SwitchRow("Rings: show the artist", s.player.rings.rgShowArtist) { prefs.setRgShowArtist(it) }
++    SwitchRow("Rings: show @THECHITTIVERSE", s.player.rings.rgTag) { prefs.setRgTag(it) }
++    SwitchRow("Rings: show the break plan", s.player.rings.rgPlan, info = "A thin line at the bottom marking when each ring will break and where the best part is. Handy to check the timing; leave it off for a clean recording.") { prefs.setRgPlan(it) }
 +    InkSettingsHeader("Phone-shaped player on wide screens")
 +    SwitchRow("Phone-shaped player (9:16) when the screen is wide", s.player.phoneFrame, info = "On a tablet held on its side, the full-screen player is drawn in a phone-shaped 9:16 area in the middle, with the phone layout, so a screen recording is a phone video.") { prefs.setPhoneFrame(it) }
 +    PickListRow("Phone-shaped player: the empty sides", com.prism.music.data.prefs.PhoneSide.entries, s.player.phoneFrameSide, { it.label }) { prefs.setPhoneFrameSide(it) }
@@ -4619,7 +5715,7 @@ index 004c82b..b942732 100644
      // The player cover's shape has its one home here (plan §2.6).
      PickCardsRow(
          tr(R.string.settings_player_cover_shape), CoverShape.entries, s.shapes.player, { it.label }, changed = ch("cover_shape_player"), columns = 3,
-@@ -856,3 +1057,12 @@ val playerIndex: List<SettingEntry> by lazy {
+@@ -856,3 +1144,12 @@ val playerIndex: List<SettingEntry> by lazy {
          )
      }
  }
