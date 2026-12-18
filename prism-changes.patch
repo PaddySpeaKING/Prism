@@ -15841,10 +15841,10 @@ index 2c6ffb09..c247a47a 100644
      }
  }
 diff --git a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
-index 8f8f308b..5cb174a6 100644
+index 8f8f308b..33f60d2e 100644
 --- a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
-@@ -21,7 +21,9 @@ import androidx.compose.runtime.setValue
+@@ -21,10 +21,13 @@ import androidx.compose.runtime.setValue
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.draw.drawWithContent
  import androidx.compose.ui.graphics.asAndroidBitmap
@@ -15854,7 +15854,11 @@ index 8f8f308b..5cb174a6 100644
  import androidx.compose.ui.layout.onSizeChanged
  import androidx.compose.ui.graphics.Brush
  import androidx.compose.ui.graphics.Color
-@@ -119,7 +121,7 @@ fun backdropShowFromSlider(at: Float): Float = BACKDROP_SHOW_MIN + at.coerceIn(0
++import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.FilterQuality
+ import androidx.compose.ui.graphics.ImageBitmap
+ import androidx.compose.ui.graphics.asImageBitmap
+@@ -119,7 +122,7 @@ fun backdropShowFromSlider(at: Float): Float = BACKDROP_SHOW_MIN + at.coerceIn(0
  
  /** The cover reduced to a tiny, smoothly interpolated color field. */
  @Immutable
@@ -15863,7 +15867,7 @@ index 8f8f308b..5cb174a6 100644
  
  private const val GRID = 6
  private const val TEX = 32
-@@ -240,6 +242,11 @@ fun ArtworkMeshBackdrop(
+@@ -240,6 +243,11 @@ fun ArtworkMeshBackdrop(
       * instead snaps it back to rest, and its loop starts again from the top: two jumps.
       */
      held: Boolean = false,
@@ -15875,7 +15879,7 @@ index 8f8f308b..5cb174a6 100644
  ) {
      var shown by remember { mutableStateOf(mesh) }
      var incoming by remember { mutableStateOf<ArtworkMesh?>(null) }
-@@ -262,9 +269,16 @@ fun ArtworkMeshBackdrop(
+@@ -262,9 +270,16 @@ fun ArtworkMeshBackdrop(
      val move = meshDrift(speed).takeUnless { com.prism.music.ui.theme.LocalUi.current.reduceMotion }
      // Its place in the loop, kept while held: no frames are asked for then, and it goes on from the same place after.
      val drift = remember { DriftPhase() }
@@ -15894,7 +15898,7 @@ index 8f8f308b..5cb174a6 100644
          } finally { drift.hold() }
      }
      val tone = remember(intensity) {
-@@ -295,10 +309,113 @@ fun ArtworkMeshBackdrop(
+@@ -295,10 +310,113 @@ fun ArtworkMeshBackdrop(
              .graphicsLayer {
                  val m = move ?: return@graphicsLayer
                  val t = drift.value
@@ -16012,7 +16016,7 @@ index 8f8f308b..5cb174a6 100644
              }
              // As Modifier.blur(radius) is made (clamped edges, clipped to its bounds), its effect set only while the
              // pictures aren't there: a layer with no effect is no offscreen picture and no blur pass.
-@@ -416,10 +533,17 @@ internal fun bakeMeshBlur(mesh: ArtworkMesh, width: Int, height: Int, seamPx: In
+@@ -416,10 +534,17 @@ internal fun bakeMeshBlur(mesh: ArtworkMesh, width: Int, height: Int, seamPx: In
      val bmp = img.asAndroidBitmap()
      val px = IntArray(sw * sh)
      bmp.getPixels(px, 0, sw, 0, 0, sw, sh)
@@ -16034,7 +16038,7 @@ index 8f8f308b..5cb174a6 100644
  }
  
  /** A Gaussian blur of opaque [px] ([w] × [h]) in place, [sx] / [sy] its sigmas across and down, its edges clamped. */
-@@ -453,6 +577,71 @@ internal fun gaussianBlur(px: IntArray, w: Int, h: Int, sx: Float, sy: Float) {
+@@ -453,6 +578,71 @@ internal fun gaussianBlur(px: IntArray, w: Int, h: Int, sx: Float, sy: Float) {
      pass(tmp, px, kernel(sy), false)
  }
  
@@ -16106,7 +16110,7 @@ index 8f8f308b..5cb174a6 100644
  /**
   * How the color mesh drifts at [speed] (0 still … 1 lively): one loop in [loopMs], reaching [reachX] / [reachY] of the
   * screen to the sides and up and down, drawn [scale] times its size (breathing a little round it) so its edges never
-@@ -486,12 +675,17 @@ internal class DriftPhase {
+@@ -486,12 +676,17 @@ internal class DriftPhase {
      /** Read in the drawn layer only, so a frame's move is a redraw of the layer, not a recomposition. */
      val value: Float get() = phase.floatValue
  
@@ -16124,7 +16128,7 @@ index 8f8f308b..5cb174a6 100644
      }
  
      fun hold() { lastNanos = -1L }
-@@ -618,7 +812,7 @@ private fun meshOf(src: Bitmap, seed: Int): ArtworkMesh? {
+@@ -618,7 +813,7 @@ private fun meshOf(src: Bitmap, seed: Int): ArtworkMesh? {
              tex[ty * TEX + tx] = lerp(lerp(arranged[y0 * cols + x0], arranged[y0 * cols + x1], wx), lerp(arranged[y1 * cols + x0], arranged[y1 * cols + x1], wx), wy)
          }
      }
@@ -16133,7 +16137,7 @@ index 8f8f308b..5cb174a6 100644
  }
  
  /**
-@@ -666,3 +860,435 @@ fun FullArtworkBlurBackdrop(image: ImageBitmap?, modifier: Modifier = Modifier,
+@@ -666,3 +861,435 @@ fun FullArtworkBlurBackdrop(image: ImageBitmap?, modifier: Modifier = Modifier,
      }
  }
  
