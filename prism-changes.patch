@@ -6719,7 +6719,7 @@ index fc0d7e07..a001b482 100644
      val artistText: String get() = artists.joinToString(", ") { it.name }.ifBlank { UNKNOWN_ARTIST }
      val primaryArtist: String get() = artists.firstOrNull()?.name ?: ""
 diff --git a/app/src/main/java/com/prism/music/data/prefs/Settings.kt b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
-index bb894348..8743e52c 100644
+index bb894348..efd76995 100644
 --- a/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 +++ b/app/src/main/java/com/prism/music/data/prefs/Settings.kt
 @@ -64,8 +64,10 @@ enum class LyricsSource(val label: String, val detail: String) {
@@ -6857,7 +6857,7 @@ index bb894348..8743e52c 100644
  )
  
  /** The player's layout, background, title, times, buttons and handle (1.8.7: moved out of [AppSettings] into a group of their own). */
-@@ -684,8 +721,198 @@ data class PlayerPrefs(
+@@ -684,8 +721,207 @@ data class PlayerPrefs(
      val navBand: Boolean = true,
      /** #591 (1.8.8.5): the Vinyl layout's tonearm as it was, or with its head bent in toward the spindle as on a real turntable. */
      val tonearm: TonearmStyle = TonearmStyle.CLASSIC,
@@ -6974,6 +6974,14 @@ index bb894348..8743e52c 100644
 +    val bgRandom: Boolean = true,
 +    val bgSaturation: Float = 1f,
 +    val bgDarken: Float = 0.35f,
++    val coverBgScale: Float = 1f,
++    val coverBgWarp: Float = 1f,
++    val coverBgBlur: Float = 0.6f,
++    val coverBgBright: Float = 1f,
++    val coverGlassGloss: Float = 1f,
++    val coverGlassRefract: Float = 1f,
++    val coverGlassRim: Float = 1f,
++    val coverGlassFrost: Float = 0.5f,
 +    val inkBest: Boolean = true,
 +    val inkBestX: Int = 0,
 +    val inkBestY: Int = 0,
@@ -7050,13 +7058,14 @@ index bb894348..8743e52c 100644
 +
 +/** My fork: how the player's background is drawn: the cover's colour mesh as it was, or one of the flowing styles that move every colour. */
 +enum class BgStyle(val label: String) {
-+    MESH("Colour mesh (as before)"), LIQUID("Liquid flow"), BLOBS("Flowing blobs"), APPLE("Apple Music style"), LAVA("Lava lamp"), SILK("Silk waves"),
++    MESH("Colour mesh (as before)"), LIQUID("Liquid flow (main colours)"), BLOBS("Flowing blobs"), APPLE("Apple Music style"), LAVA("Lava lamp"), SILK("Silk waves"),
++    COVER_FLOW("Cover liquid flow (every colour)"), COVER_GLASS("Cover liquid glass"),
 +}
 +
  /** #591: the Vinyl layout's tonearm. */
  enum class TonearmStyle(val label: String) { CLASSIC(tr(R.string.tonearm_classic)), TURNTABLE(tr(R.string.tonearm_turntable)) }
  /**
-@@ -766,6 +993,11 @@ enum class TapSong(val label: String) {
+@@ -766,6 +1002,11 @@ enum class TapSong(val label: String) {
      PLAYS_THE_LIST(tr(R.string.tap_song_plays_the_list)), KEEPS_THE_QUEUE(tr(R.string.tap_song_keeps_the_queue)),
  }
  
@@ -7068,7 +7077,7 @@ index bb894348..8743e52c 100644
  /** PR #400 (1.8.4): a long lyric line on the car's player stays on one line (as before), or wraps onto a second. */
  enum class CarLyricsLines(val label: String) { ONE_LINE(tr(R.string.car_lines_one)), WRAP_TWO(tr(R.string.car_lines_wrap_two)) }
  
-@@ -813,7 +1045,7 @@ enum class TabBarPosition(val label: String) { SIDE(tr(R.string.down_the_side)),
+@@ -813,7 +1054,7 @@ enum class TabBarPosition(val label: String) { SIDE(tr(R.string.down_the_side)),
   * (not part of a Look). Nested (see [ShapeLook]).
   */
  data class TvPrefs(
@@ -7077,7 +7086,7 @@ index bb894348..8743e52c 100644
      val ambientMinutes: Int = 3,
      /** Phones: while music plays and the phone is charging, the ambient screen instead of the phone sleeping (#265). */
      val deskMode: Boolean = false,
-@@ -833,6 +1065,8 @@ data class TvPrefs(
+@@ -833,6 +1074,8 @@ data class TvPrefs(
       * Prism as it comes.
       */
      val backdropDim: Int = 0,
@@ -7086,7 +7095,7 @@ index bb894348..8743e52c 100644
  ) {
      companion object {
          const val DIM_LIGHTER = -1
-@@ -882,6 +1116,8 @@ data class ViewLook(
+@@ -882,6 +1125,8 @@ data class ViewLook(
      val miniFillStrength: Float = 0.22f,
      /** #601 (1.8.8.5): the whole mini player tinted in the cover's color at [miniFillStrength], whatever its progress shows. */
      val miniCoverColor: Boolean = false,
@@ -7095,7 +7104,7 @@ index bb894348..8743e52c 100644
      /** #231: the split-light ring around the player's play button. */
      val playRing: Boolean = true,
      /** Reddit (1.8.1): play / pause on the mini player; off, a tap on it opens the player and its swipes still skip. */
-@@ -927,8 +1163,23 @@ data class ViewLook(
+@@ -927,8 +1172,23 @@ data class ViewLook(
      val albumHeroCover: Boolean = false,
      /** #488, #559 (1.8.8.5): the queue's and the song lists' rows plain (as before), with thin lines, or in turn lighter. */
      val listRows: ListRows = ListRows.PLAIN,
@@ -7119,7 +7128,7 @@ index bb894348..8743e52c 100644
  /** #488, #559 (1.8.8.5): how rows in the queue and in song lists are set apart. */
  enum class ListRows(val label: String) { PLAIN(tr(R.string.list_rows_plain)), LINES(tr(R.string.list_rows_lines)), ALTERNATING(tr(R.string.list_rows_alternating)) }
  
-@@ -964,7 +1215,7 @@ enum class PlayerPart(val label: String) {
+@@ -964,7 +1224,7 @@ enum class PlayerPart(val label: String) {
      HANDLE(tr(R.string.handle_at_the_top)), FROM_ALBUM(tr(R.string.from_the_album)), COVER(tr(R.string.cover)),
      TITLE(tr(R.string.title)), ARTIST(tr(R.string.artist)), LIKE(tr(R.string.widget_like)), MENU(tr(R.string.song_menu)),
      LYRIC_LINE(tr(R.string.current_lyric)), PROGRESS(tr(R.string.progress_bar)), TIMES(tr(R.string.times)),
@@ -7128,7 +7137,7 @@ index bb894348..8743e52c 100644
      /** Shown only while Crossfade is on (Settings → Sound): the mark where the next song comes in, and the covers blending. */
      CROSSFADE_MARK(tr(R.string.crossfade_mark)), BLEND_COVERS(tr(R.string.cover_and_title_blend_too)),
      SHUFFLE_REPEAT(tr(R.string.shuffle_repeat)), VOLUME(tr(R.string.volume)), BUTTONS(tr(R.string.buttons)),
-@@ -972,7 +1223,7 @@ enum class PlayerPart(val label: String) {
+@@ -972,7 +1232,7 @@ enum class PlayerPart(val label: String) {
  
      companion object {
          /** The parts with no switch of their own before 1.8.0: hidden ones are kept by name in [PlayerParts.hidden]. */
@@ -7137,7 +7146,7 @@ index bb894348..8743e52c 100644
          /** Only on the player (and in the editor) while Crossfade is on. */
          val CROSSFADE = setOf(CROSSFADE_MARK, BLEND_COVERS)
      }
-@@ -999,8 +1250,11 @@ enum class MenuAction(val group: MenuGroup, val fromPlayer: Boolean = false, val
+@@ -999,8 +1259,11 @@ enum class MenuAction(val group: MenuGroup, val fromPlayer: Boolean = false, val
      /** #305 (1.8.1): a cover of the listener's choosing for the song. */
      COVER(MenuGroup.SONG),
      NOT_FOR_ME(MenuGroup.SONG),
@@ -7150,7 +7159,7 @@ index bb894348..8743e52c 100644
      /** #345: "Show lyrics" can be folded away while the current lyric (or a cover gesture) opens them too. */
      OPEN_LYRICS(MenuGroup.PLAYING, true, foldable = true), OPEN_QUEUE(MenuGroup.PLAYING, true), VIDEO_SWITCH(MenuGroup.PLAYING, true),
      PREVIOUS(MenuGroup.PLAYING, true), NEXT(MenuGroup.PLAYING, true), DJ(MenuGroup.PLAYING, true), EQUALIZER(MenuGroup.PLAYING, true),
-@@ -1069,7 +1323,7 @@ fun AppSettings.canHide(part: PlayerPart): Boolean = !(part == PlayerPart.VOLUME
+@@ -1069,7 +1332,7 @@ fun AppSettings.canHide(part: PlayerPart): Boolean = !(part == PlayerPart.VOLUME
  fun AppSettings.showsMenuButton(wide: Boolean = false): Boolean = shows(PlayerPart.MENU) ||
      (!shows(PlayerPart.TITLE) && !shows(PlayerPart.ARTIST) &&
          // The wide player's cover (a tablet, a phone on its side) only seeks and skips: no gesture opens the menu there.
@@ -7159,7 +7168,7 @@ index bb894348..8743e52c 100644
  
  /** The player's cover is drawn: shown, or (hidden) once it's shrinking into the header over the lyrics or the queue. */
  fun AppSettings.drawsCover(collapsedPastHalf: Boolean): Boolean = shows(PlayerPart.COVER) || collapsedPastHalf
-@@ -1107,7 +1361,7 @@ fun AppSettings.menuFromPlayer(): List<MenuAction> {
+@@ -1107,7 +1370,7 @@ fun AppSettings.menuFromPlayer(): List<MenuAction> {
   */
  fun AppSettings.lyricsElsewhere(): Boolean = shows(PlayerPart.LYRIC_LINE) || behavior.panelSwipes ||
      ((shows(PlayerPart.COVER) || behavior.gesturesEverywhere) &&
@@ -7168,7 +7177,7 @@ index bb894348..8743e52c 100644
  
  /**
   * The [MenuAction.fromPlayer] actions the listener may fold under "More" now (#345): "Show lyrics" while the lyrics are
-@@ -1167,6 +1421,8 @@ data class SoundPrefs(
+@@ -1167,6 +1430,8 @@ data class SoundPrefs(
       * 1.5 s instead of cutting, and a new queue fades out over 200 ms. Off by default; works with Crossfade off too.
       */
      val skipBlend: Boolean = false,
@@ -7177,7 +7186,7 @@ index bb894348..8743e52c 100644
  )
  
  /** The longest fixed crossfade, in seconds (#351; it was 12). [com.prism.music.playback.MixEngine] and its tail player are good for it. */
-@@ -1272,6 +1528,11 @@ enum class PlayerBackground(val label: String) {
+@@ -1272,6 +1537,11 @@ enum class PlayerBackground(val label: String) {
       * ([ViewLook.gradientDepth]). Only when picked.
       */
      GRADIENT(tr(R.string.cover_gradient)),
@@ -7189,7 +7198,7 @@ index bb894348..8743e52c 100644
  }
  enum class TransportStyle(val label: String) { GLYPHS(tr(R.string.classic)), BUTTON(tr(R.string.transport_filled_play)), OUTLINE(tr(R.string.rings)) }
  /** How wide the player's cover is: [extra] is how far it reaches into each side margin. */
-@@ -1405,7 +1666,9 @@ enum class PlayerGesture(val label: String) {
+@@ -1405,7 +1675,9 @@ enum class PlayerGesture(val label: String) {
      NEXT(tr(R.string.next_song)), PREVIOUS(tr(R.string.previous_song)), SEEK_BACK(tr(R.string.back_10_s)), SEEK_AHEAD(tr(R.string.ahead_10_s)),
      /** Double tap only: the cover's left half goes back, its right half ahead (#79). */
      SEEK_SIDES(tr(R.string.seek_by_side)),
@@ -7200,7 +7209,7 @@ index bb894348..8743e52c 100644
      SING(tr(R.string.sing)), MENU(tr(R.string.song_menu)), STOP(tr(R.string.stop)),
      /** Mini player only (#149, 1.7.7): what a tap does, for swiping up. */
      OPEN(tr(R.string.open_the_player)),
-@@ -1417,7 +1680,7 @@ enum class PlayerGesture(val label: String) {
+@@ -1417,7 +1689,7 @@ enum class PlayerGesture(val label: String) {
              when (it) {
                  SEEK_SIDES -> double
                  STOP, OPEN -> mini
@@ -7209,7 +7218,7 @@ index bb894348..8743e52c 100644
                  else -> true
              }
          }
-@@ -2075,6 +2338,7 @@ data class AppSettings(
+@@ -2075,6 +2347,7 @@ data class AppSettings(
              behavior = behavior.copy(
                  canvas = if (!canvas) behavior.canvas else behavior.canvas.copy(enabled = false, fillsBackground = false, useVideos = false, spotifyFirst = false),
                  smoothScrolling = false,
@@ -7217,7 +7226,7 @@ index bb894348..8743e52c 100644
              ),
              visualizer = if (visualizerPaused) VisualizerStyle.OFF else visualizer,
              meshSpeed = if (moving) 0f else meshSpeed,
-@@ -2095,7 +2359,8 @@ data class AppSettings(
+@@ -2095,7 +2368,8 @@ data class AppSettings(
                  },
                  immersiveBackground = if (canvas && immersiveBackground == LyricsBackground.CANVAS) LyricsBackground.PLAYER else immersiveBackground,
              ),
@@ -7227,7 +7236,7 @@ index bb894348..8743e52c 100644
              view = view.copy(crossfadeShape = false, glass = if (glass) GlassLook() else view.glass),
          )
      }
-@@ -2113,10 +2378,14 @@ data class AppSettings(
+@@ -2113,10 +2387,14 @@ data class AppSettings(
      val fullWidthPictures: FullWidthPictures get() = FullWidthPictures.of(playlistHeroCover, view.albumHeroCover)
  
      /** The lyric sources Prism asks, in the listener's order: the ones turned off are left out (#51). */
@@ -7245,7 +7254,7 @@ index bb894348..8743e52c 100644
  }
  
  /** [writer]: where the settings' writes run, one at a time (tests hold it back to line writes up). */
-@@ -2203,6 +2472,7 @@ class SettingsRepository(
+@@ -2203,6 +2481,7 @@ class SettingsRepository(
          val skipCensored = booleanPreferencesKey("skip_censored")
          val lyricsTranslate = booleanPreferencesKey("lyrics_translate")
          val lyricsTranslateTo = stringPreferencesKey("lyrics_translate_to")
@@ -7253,7 +7262,7 @@ index bb894348..8743e52c 100644
          val lyricsFileWords = booleanPreferencesKey("lyrics_file_words")
          val lyricsFileTranslation = booleanPreferencesKey("lyrics_file_translation")
          val romanize = stringPreferencesKey("romanize_lyrics")
-@@ -2333,12 +2603,132 @@ class SettingsRepository(
+@@ -2333,12 +2612,140 @@ class SettingsRepository(
          val miniProgressColor = stringPreferencesKey("mini_progress_color")
          val miniFillStrength = floatPreferencesKey("mini_fill_strength")
          val miniCoverColor = booleanPreferencesKey("mini_cover_color")
@@ -7372,6 +7381,14 @@ index bb894348..8743e52c 100644
 +        val bgRandom = booleanPreferencesKey("bg_random")
 +        val bgSaturation = floatPreferencesKey("bg_saturation")
 +        val bgDarken = floatPreferencesKey("bg_darken")
++        val coverBgScale = floatPreferencesKey("cover_bg_scale")
++        val coverBgWarp = floatPreferencesKey("cover_bg_warp")
++        val coverBgBlur = floatPreferencesKey("cover_bg_blur")
++        val coverBgBright = floatPreferencesKey("cover_bg_bright")
++        val coverGlassGloss = floatPreferencesKey("cover_glass_gloss")
++        val coverGlassRefract = floatPreferencesKey("cover_glass_refract")
++        val coverGlassRim = floatPreferencesKey("cover_glass_rim")
++        val coverGlassFrost = floatPreferencesKey("cover_glass_frost")
 +        val inkBest = booleanPreferencesKey("ink_best")
 +        val inkBestX = intPreferencesKey("ink_best_x")
 +        val inkBestY = intPreferencesKey("ink_best_y")
@@ -7386,7 +7403,7 @@ index bb894348..8743e52c 100644
          val transportStyle = stringPreferencesKey("transport_style")
          val coverSize = stringPreferencesKey("cover_size")
          val scrubberStyle = stringPreferencesKey("scrubber_style")
-@@ -2416,9 +2806,10 @@ class SettingsRepository(
+@@ -2416,9 +2823,10 @@ class SettingsRepository(
                  lyricsShadow to 'b', lyricsUppercase to 'b', lyricsAhead to 's', lyricsPosition to 's', lyricsExtraSize to 'f',
                  lyricsExtraColor to 's', lyricsExtraItalic to 'b', lyricsExtraPlace to 's', lyricsBackground to 's', immersiveBackground to 's',
                  lyricsBgColor to 'i', lyricsBgColor2 to 'i', lyricsEverywhere to 'b', lyricsStripAlign to 's', lyricsStripTwoLines to 'b',
@@ -7398,7 +7415,7 @@ index bb894348..8743e52c 100644
          val coverSwipeLeft = stringPreferencesKey("cover_swipe_left")
          val coverSwipeRight = stringPreferencesKey("cover_swipe_right")
          val coverSwipeUp = stringPreferencesKey("cover_swipe_up")
-@@ -2460,6 +2851,7 @@ class SettingsRepository(
+@@ -2460,6 +2868,7 @@ class SettingsRepository(
      val tvWelcomed = booleanPreferencesKey("tv_welcomed")
          val tvHomeLayout = stringPreferencesKey("tv_home_layout")
          val tvBackdropDim = intPreferencesKey("tv_backdrop_dim")
@@ -7406,7 +7423,7 @@ index bb894348..8743e52c 100644
          val pauseOnMute = booleanPreferencesKey("pause_on_mute")
          val pipMode = stringPreferencesKey("pip_mode")
          val panelSwipes = booleanPreferencesKey("panel_swipes")
-@@ -2534,6 +2926,8 @@ class SettingsRepository(
+@@ -2534,6 +2943,8 @@ class SettingsRepository(
          val shuffleButton = stringPreferencesKey("shuffle_button")
          val addToQueue = stringPreferencesKey("add_to_queue")
          val tapSong = stringPreferencesKey("tap_song")
@@ -7415,7 +7432,7 @@ index bb894348..8743e52c 100644
          val carLyricsLines = stringPreferencesKey("car_lyrics_lines")
          // 1.8.8.5 (#616, [BehaviorPrefs.carScreenOn]).
          val carScreenOn = booleanPreferencesKey("car_screen_on")
-@@ -2549,10 +2943,13 @@ class SettingsRepository(
+@@ -2549,10 +2960,13 @@ class SettingsRepository(
          val milestoneNotify = booleanPreferencesKey("milestone_notify")
          val finishLyric = booleanPreferencesKey("finish_lyric")
          val faceDownPause = booleanPreferencesKey("face_down_pause")
@@ -7429,7 +7446,7 @@ index bb894348..8743e52c 100644
          /** 1.8.7.6 ([BehaviorPrefs.supported]). */
          val supported = booleanPreferencesKey("supported")
          // 1.8.6 ([CanvasPrefs], in [BehaviorPrefs]).
-@@ -2570,6 +2967,19 @@ class SettingsRepository(
+@@ -2570,6 +2984,19 @@ class SettingsRepository(
          val canvasMovesInSaver = booleanPreferencesKey("canvas_moves_in_saver")
          /** 1.8.8.5 (#596, [CanvasPrefs.immersiveSource]). */
          val canvasImmersiveSource = stringPreferencesKey("canvas_immersive_source")
@@ -7449,7 +7466,7 @@ index bb894348..8743e52c 100644
          val lockScreenPlayerLook = booleanPreferencesKey("lock_screen_player_look")
          val albumHeroCover = booleanPreferencesKey("album_hero_cover")
          // 1.8.0 player editor ([PlayerParts]): the hidden parts are part of a Look, the menu's choices aren't.
-@@ -2597,7 +3007,7 @@ class SettingsRepository(
+@@ -2597,7 +3024,7 @@ class SettingsRepository(
          val look: List<Preferences.Key<*>> by lazy {
              listOf(
                  fontChoice, textScale, corners, uiDensity, titleSize, cardSize, reduceMotion, navStyle, navLabels, navHideOnScroll,
@@ -7458,7 +7475,7 @@ index bb894348..8743e52c 100644
                  coverSize, scrubberStyle, artShrinkOnPause, showOutputDevice, lyricsAlign, libraryView, playlistHeroCover, frostedPages, replayThemeColors,
                  immersiveArt, immersiveLyrics, immersiveControls, playerShuffleRepeat, lightStyle,
                  playerLayout, vinylTonearm, vinylTonearmStyle, playerDeck, playerButtons, scrubberColor, playerTitleAlign, playerTitleSize, playerTitleScroll,
-@@ -2615,6 +3025,8 @@ class SettingsRepository(
+@@ -2615,6 +3042,8 @@ class SettingsRepository(
                  crossfadeMark, blendCovers, buttonsPill, playerHiddenParts, crossfadeShape, replayGraph, replayStoryFont,
                  glassBlur, glassFrost, glassMore, gradientDepth,
                  lockScreenPlayerLook, albumHeroCover, listRows,
@@ -7467,7 +7484,7 @@ index bb894348..8743e52c 100644
              ) + lyricsLook.map { it.first }
          }
  
-@@ -2634,7 +3046,7 @@ class SettingsRepository(
+@@ -2634,7 +3063,7 @@ class SettingsRepository(
                  fontChoice to 's', appFontName to 's', lyricsFont to 's', textScale to 'f', corners to 's', uiDensity to 's', titleSize to 's', cardSize to 's',
                  navStyle to 's', navLabels to 's', navHideOnScroll to 'b', navTabs to 's', startTab to 's',
                  tabNames to 's', navBarSize to 's', navBarFill to 's', miniPlayerJoined to 'b',
@@ -7476,7 +7493,7 @@ index bb894348..8743e52c 100644
                  playerBackground to 's', playerBackdropShow to 'f', playerArtCorners to 'i', transportStyle to 's', coverSize to 's',
                  scrubberStyle to 's', artShrinkOnPause to 'b', showOutputDevice to 'b', fullBleedArtwork to 'b', videoFullBleed to 'b', hideVolumeBar to 'b',
                  showPlayingFrom to 'b', playerShuffleRepeat to 'b', immersiveArt to 's', immersiveLyrics to 's', immersiveControls to 'b',
-@@ -2658,6 +3070,8 @@ class SettingsRepository(
+@@ -2658,6 +3087,8 @@ class SettingsRepository(
                  lockScreenPlayerLook to 'b', albumHeroCover to 'b',
                  // 1.8.8.5 (#488, #559).
                  listRows to 's',
@@ -7485,7 +7502,7 @@ index bb894348..8743e52c 100644
              ) + lyricsLook
          }
  
-@@ -2671,7 +3085,7 @@ class SettingsRepository(
+@@ -2671,7 +3102,7 @@ class SettingsRepository(
                  "onboarded", "new_install_look", "cookie", "visitor_data", "data_sync_id", "auth_user", "discord_presence", "account_name", "account_email",
                  "account_avatar", "haptics", "immersive_player", "preload", "preload_cellular", "canvas_enabled", "canvas_on_cellular",
                  "soft_spatial", "soft_spatial_amount", "lyrics_on_player", "lyrics_order", "lyrics_off", "prefer_synced", "skip_censored",
@@ -7494,7 +7511,7 @@ index bb894348..8743e52c 100644
                  "sing_cache_mb", "dj_flow", "release_notifications", "rewind_notification", "web_remote", "handoff_available",
                  "car_lyrics", "car_lyrics_style", "car_lyrics_on_phone", "car_lyrics_keep_title", "auto_grid", "nerd_stats",
                  "show_quality", "square_video_covers", "lyrics_on_mobile_data", "best_part_button", "show_video_switch",
-@@ -2686,14 +3100,14 @@ class SettingsRepository(
+@@ -2686,14 +3117,14 @@ class SettingsRepository(
                  "home_customize_top_button", "home_podcasts_button", "font_stamp", "lyrics_font_name", "local_sections", "local_sort",
                  "library_start_tab", "library_tiles", "library_playlists_first",
                  // 1.7.4: what buttons and gestures do is how you use Prism, not how it looks.
@@ -7511,7 +7528,7 @@ index bb894348..8743e52c 100644
                  // 1.7.8 ([SoundPrefs]).
                  "crossfade_curve", "normalize_target", "normalize_albums", "music_speed", "music_pitch",
                  "skip_silence_episodes", "sleep_fade", "pause_fade",
-@@ -2703,6 +3117,10 @@ class SettingsRepository(
+@@ -2703,6 +3134,10 @@ class SettingsRepository(
                  "skip_blend",
                  // 1.8.8.5 (Q1): where Add to queue puts songs.
                  "add_to_queue", "tap_song",
@@ -7522,7 +7539,7 @@ index bb894348..8743e52c 100644
                  // 1.8.8 (plan-mix §3.2): Automix, how songs meet, as the other mix keys.
                  "mix_automix",
                  // 1.8.1 (#216): what plays and shows, not a look.
-@@ -2732,6 +3150,8 @@ class SettingsRepository(
+@@ -2732,6 +3167,8 @@ class SettingsRepository(
                  "smooth_scrolling",
                  // 1.8.8.5 (#614): what Performance mode leaves running is about the phone, like the mode itself.
                  "performance_keeps",
@@ -7531,7 +7548,7 @@ index bb894348..8743e52c 100644
                  // 1.8.7.6: "I've supported Prism" is the listener's word, never a Look's.
                  "supported",
                  // 1.8.7.6: where a canvas comes from (Spotify, with the listener's own sign-in), and its one-time offer.
-@@ -2748,6 +3168,10 @@ class SettingsRepository(
+@@ -2748,6 +3185,10 @@ class SettingsRepository(
                  "canvas_immersive_source",
                  // 1.8.8.5 (#422): whether a sideways video fills the screen by itself is how the player behaves, not a look.
                  "sideways_video_full",
@@ -7542,7 +7559,7 @@ index bb894348..8743e52c 100644
              )
          }
      }
-@@ -2968,6 +3392,7 @@ class SettingsRepository(
+@@ -2968,6 +3409,7 @@ class SettingsRepository(
                  miniProgressColor = p.enum(K.miniProgressColor, d.view.miniProgressColor),
                  miniFillStrength = (p[K.miniFillStrength] ?: d.view.miniFillStrength).coerceIn(0.1f, 0.9f),
                  miniCoverColor = p[K.miniCoverColor] ?: d.view.miniCoverColor,
@@ -7550,7 +7567,7 @@ index bb894348..8743e52c 100644
                  playRing = p[K.playRing] ?: d.view.playRing,
                  miniPlayButton = p[K.miniPlayButton] ?: d.view.miniPlayButton,
                  playingInPageColor = p[K.playingInPageColor] ?: d.view.playingInPageColor,
-@@ -2988,6 +3413,7 @@ class SettingsRepository(
+@@ -2988,6 +3430,7 @@ class SettingsRepository(
                  lockScreenPlayerLook = p[K.lockScreenPlayerLook] ?: d.view.lockScreenPlayerLook,
                  albumHeroCover = p[K.albumHeroCover] ?: d.view.albumHeroCover,
                  listRows = p.enum(K.listRows, d.view.listRows),
@@ -7558,7 +7575,7 @@ index bb894348..8743e52c 100644
              ),
              sound = SoundPrefs(
                  crossfadeCurve = p.enum(K.crossfadeCurve, d.sound.crossfadeCurve),
-@@ -3001,6 +3427,7 @@ class SettingsRepository(
+@@ -3001,6 +3444,7 @@ class SettingsRepository(
                  pauseFade = p[K.pauseFade] ?: d.sound.pauseFade,
                  ownLossyFiles = p[K.ownLossyFiles] ?: d.sound.ownLossyFiles,
                  skipBlend = p[K.skipBlend] ?: d.sound.skipBlend,
@@ -7566,7 +7583,7 @@ index bb894348..8743e52c 100644
              ),
              behavior = BehaviorPrefs(
                  lockPortrait = p[K.lockPortrait] ?: d.behavior.lockPortrait,
-@@ -3055,7 +3482,10 @@ class SettingsRepository(
+@@ -3055,7 +3499,10 @@ class SettingsRepository(
                  shuffleButton = p.enum(K.shuffleButton, d.behavior.shuffleButton),
                  addToQueue = p.enum(K.addToQueue, d.behavior.addToQueue),
                  tapSong = p.enum(K.tapSong, d.behavior.tapSong),
@@ -7577,7 +7594,7 @@ index bb894348..8743e52c 100644
                  carScreenOn = p[K.carScreenOn] ?: d.behavior.carScreenOn,
                  carDeviceKey = p[K.carDeviceKey] ?: d.behavior.carDeviceKey,
                  carDeviceName = p[K.carDeviceName] ?: d.behavior.carDeviceName,
-@@ -3066,10 +3496,15 @@ class SettingsRepository(
+@@ -3066,10 +3513,15 @@ class SettingsRepository(
                  milestoneNotify = p[K.milestoneNotify] ?: d.behavior.milestoneNotify,
                  finishLyric = p[K.finishLyric] ?: d.behavior.finishLyric,
                  faceDownPause = p[K.faceDownPause] ?: d.behavior.faceDownPause,
@@ -7593,7 +7610,7 @@ index bb894348..8743e52c 100644
                  supported = p[K.supported] ?: d.behavior.supported,
                  canvas = CanvasPrefs(
                      covers = p[K.canvasCovers] ?: d.behavior.canvas.covers,
-@@ -3088,10 +3523,12 @@ class SettingsRepository(
+@@ -3088,10 +3540,12 @@ class SettingsRepository(
                      spotifyOffered = p[K.canvasSpotifyOffered] ?: d.behavior.canvas.spotifyOffered,
                      movesInSaver = p[K.canvasMovesInSaver] ?: d.behavior.canvas.movesInSaver,
                      immersiveSource = p.enum(K.canvasImmersiveSource, d.behavior.canvas.immersiveSource),
@@ -7606,7 +7623,7 @@ index bb894348..8743e52c 100644
                  coverSwipeLeft = p.enum(K.coverSwipeLeft, d.gestures.coverSwipeLeft),
                  coverSwipeRight = p.enum(K.coverSwipeRight, d.gestures.coverSwipeRight),
                  coverSwipeUp = p.enum(K.coverSwipeUp, d.gestures.coverSwipeUp),
-@@ -3132,6 +3569,7 @@ class SettingsRepository(
+@@ -3132,6 +3586,7 @@ class SettingsRepository(
                  continueLine = p[K.homeContinue] ?: d.home.continueLine,
                  customizeTopButton = p[K.homeCustomizeTopButton] ?: d.home.customizeTopButton,
                  podcastsButton = p[K.homePodcastsButton] ?: d.home.podcastsButton,
@@ -7614,7 +7631,7 @@ index bb894348..8743e52c 100644
              ),
              library = LibraryPrefs(
                  view = p.enum(K.libraryView, d.library.view),
-@@ -3141,20 +3579,23 @@ class SettingsRepository(
+@@ -3141,20 +3596,23 @@ class SettingsRepository(
                  startTab = p[K.libraryStartTab] ?: d.library.startTab,
                  tiles = p[K.libraryTiles]?.let { v -> if (v.isEmpty()) emptyList() else v.split(',').mapNotNull { n -> LibraryTile.entries.firstOrNull { it.name == n } } } ?: d.library.tiles,
                  playlistsFirst = p[K.libraryPlaylistsFirst] ?: d.library.playlistsFirst,
@@ -7641,7 +7658,7 @@ index bb894348..8743e52c 100644
                  fileWords = p[K.lyricsFileWords] ?: d.lyrics.fileWords,
                  fileTranslation = p[K.lyricsFileTranslation] ?: d.lyrics.fileTranslation,
                  blur = p[K.lyricsBlur] ?: d.lyrics.blur,
-@@ -3168,6 +3609,9 @@ class SettingsRepository(
+@@ -3168,6 +3626,9 @@ class SettingsRepository(
                  stripTwoLines = p[K.lyricsStripTwoLines] ?: d.lyrics.stripTwoLines,
                  font = p[K.lyricsFont]?.let(FontChoice::upgrade) ?: d.lyrics.font,
                  fontName = p[K.lyricsFontName] ?: d.lyrics.fontName,
@@ -7651,7 +7668,7 @@ index bb894348..8743e52c 100644
              ),
              player = PlayerPrefs(
                  shuffleRepeat = p[K.playerShuffleRepeat] ?: d.player.shuffleRepeat,
-@@ -3186,14 +3630,134 @@ class SettingsRepository(
+@@ -3186,14 +3647,142 @@ class SettingsRepository(
                  handle = p[K.playerHandle] ?: d.player.handle,
                  navBand = p[K.playerNavBand] ?: d.player.navBand,
                  tonearm = p.enum(K.vinylTonearmStyle, d.player.tonearm),
@@ -7763,6 +7780,14 @@ index bb894348..8743e52c 100644
 +                bgRandom = p[K.bgRandom] ?: d.player.bgRandom,
 +                bgSaturation = (p[K.bgSaturation] ?: d.player.bgSaturation).coerceIn(0.4f,2f),
 +                bgDarken = (p[K.bgDarken] ?: d.player.bgDarken).coerceIn(0f,0.8f),
++                coverBgScale = (p[K.coverBgScale] ?: d.player.coverBgScale).coerceIn(0.5f,2f),
++                coverBgWarp = (p[K.coverBgWarp] ?: d.player.coverBgWarp).coerceIn(0f,2f),
++                coverBgBlur = (p[K.coverBgBlur] ?: d.player.coverBgBlur).coerceIn(0f,1f),
++                coverBgBright = (p[K.coverBgBright] ?: d.player.coverBgBright).coerceIn(0.6f,1.4f),
++                coverGlassGloss = (p[K.coverGlassGloss] ?: d.player.coverGlassGloss).coerceIn(0f,2f),
++                coverGlassRefract = (p[K.coverGlassRefract] ?: d.player.coverGlassRefract).coerceIn(0f,2f),
++                coverGlassRim = (p[K.coverGlassRim] ?: d.player.coverGlassRim).coerceIn(0f,2f),
++                coverGlassFrost = (p[K.coverGlassFrost] ?: d.player.coverGlassFrost).coerceIn(0f,1f),
 +                inkBest = p[K.inkBest] ?: d.player.inkBest,
 +                inkBestX = (p[K.inkBestX] ?: d.player.inkBestX).coerceIn(-400,400),
 +                inkBestY = (p[K.inkBestY] ?: d.player.inkBestY).coerceIn(-400,400),
@@ -7787,7 +7812,7 @@ index bb894348..8743e52c 100644
              ),
              uiDensity = p.enum(K.uiDensity, d.uiDensity),
              titleSize = p.enum(K.titleSize, d.titleSize),
-@@ -3264,6 +3828,7 @@ class SettingsRepository(
+@@ -3264,6 +3853,7 @@ class SettingsRepository(
                  card = p[K.lyricsCard],
                  halo = p[K.lyricsHalo],
                  boldLines = p[K.lyricsBoldLines],
@@ -7795,7 +7820,7 @@ index bb894348..8743e52c 100644
              ),
              mergeLikedVideos = p[K.mergeLikedVideos] ?: d.mergeLikedVideos,
              hideStatusBar = p[K.hideStatusBar] ?: d.hideStatusBar,
-@@ -3654,6 +4219,7 @@ class SettingsRepository(
+@@ -3654,6 +4244,7 @@ class SettingsRepository(
      fun setSkipCensored(v: Boolean) = edit { it[K.skipCensored] = v }
      fun setLyricsTranslate(v: Boolean) = edit { it[K.lyricsTranslate] = v }
      fun setLyricsTranslateTo(v: String) = edit { it[K.lyricsTranslateTo] = v }
@@ -7803,7 +7828,7 @@ index bb894348..8743e52c 100644
      fun setLyricsFileWords(v: Boolean) = edit { it[K.lyricsFileWords] = v }
      fun setLyricsFileTranslation(v: Boolean) = edit { it[K.lyricsFileTranslation] = v }
      fun setRomanize(v: RomanizeMode) = edit { it[K.romanize] = v.name }
-@@ -3797,11 +4363,131 @@ class SettingsRepository(
+@@ -3797,11 +4388,139 @@ class SettingsRepository(
      fun setMiniProgressColor(v: ScrubberColor) = edit { it[K.miniProgressColor] = v.name }
      fun setMiniFillStrength(v: Float) = edit { it[K.miniFillStrength] = v }
      fun setMiniCoverColor(v: Boolean) = edit { it[K.miniCoverColor] = v }
@@ -7921,6 +7946,14 @@ index bb894348..8743e52c 100644
 +    fun setBgRandom(v: Boolean) = edit { it[K.bgRandom] = v }
 +    fun setBgSaturation(v: Float) = edit { it[K.bgSaturation] = v }
 +    fun setBgDarken(v: Float) = edit { it[K.bgDarken] = v }
++    fun setCoverBgScale(v: Float) = edit { it[K.coverBgScale] = v }
++    fun setCoverBgWarp(v: Float) = edit { it[K.coverBgWarp] = v }
++    fun setCoverBgBlur(v: Float) = edit { it[K.coverBgBlur] = v }
++    fun setCoverBgBright(v: Float) = edit { it[K.coverBgBright] = v }
++    fun setCoverGlassGloss(v: Float) = edit { it[K.coverGlassGloss] = v }
++    fun setCoverGlassRefract(v: Float) = edit { it[K.coverGlassRefract] = v }
++    fun setCoverGlassRim(v: Float) = edit { it[K.coverGlassRim] = v }
++    fun setCoverGlassFrost(v: Float) = edit { it[K.coverGlassFrost] = v }
 +    fun setInkBest(v: Boolean) = edit { it[K.inkBest] = v }
 +    fun setInkBestX(v: Int) = edit { it[K.inkBestX] = v }
 +    fun setInkBestY(v: Int) = edit { it[K.inkBestY] = v }
@@ -7935,7 +7968,7 @@ index bb894348..8743e52c 100644
      fun setTransportStyle(v: TransportStyle) = edit { it[K.transportStyle] = v.name }
      fun setCoverSize(v: CoverSize) = edit { it[K.coverSize] = v.name }
      fun setScrubberStyle(v: ScrubberStyle) = edit { it[K.scrubberStyle] = v.name }
-@@ -3890,10 +4576,11 @@ class SettingsRepository(
+@@ -3890,10 +4609,11 @@ class SettingsRepository(
      fun setGesturesEverywhere(v: Boolean) = edit { it[K.gesturesEverywhere] = v }
      fun setPageSlide(v: Boolean) = edit { it[K.pageSlide] = v }
      fun setTabBarPosition(v: TabBarPosition) = edit { it[K.tabBarPosition] = v.name }
@@ -7948,7 +7981,7 @@ index bb894348..8743e52c 100644
      fun setTvWelcomed() = edit { it[K.tvWelcomed] = true }
      /** The TV Home's rows ([TvPrefs.homeLayout]); an empty list is Home as it comes (Back to default). */
      fun setTvHomeLayout(v: List<HomeSectionConfig>) = edit {
-@@ -3963,6 +4650,7 @@ class SettingsRepository(
+@@ -3963,6 +4683,7 @@ class SettingsRepository(
      fun setMilestoneNotify(v: Boolean) = edit { it[K.milestoneNotify] = v }
      fun setFinishLyric(v: Boolean) = edit { it[K.finishLyric] = v }
      fun setFaceDownPause(v: Boolean) = edit { it[K.faceDownPause] = v }
@@ -7956,7 +7989,7 @@ index bb894348..8743e52c 100644
      fun setLyricsCoverPlays(v: Boolean) = edit { it[K.lyricsCoverPlays] = v }
      fun setSmoothScrolling(v: Boolean) = edit { it[K.smoothScrolling] = v }
      /** #614: whether Performance mode keeps [part] running ([BehaviorPrefs.performanceKeeps]). */
-@@ -3972,6 +4660,7 @@ class SettingsRepository(
+@@ -3972,6 +4693,7 @@ class SettingsRepository(
          it[K.performanceKeeps] = PerformancePart.entries.filter { p -> p.name in now }.joinToString(",") { p -> p.name }
      }
      fun setSupported(v: Boolean) = edit { it[K.supported] = v }
@@ -7964,7 +7997,7 @@ index bb894348..8743e52c 100644
      // 1.8.6 Canvas ([CanvasPrefs]).
      fun setCanvasCovers(v: Boolean) = edit { it[K.canvasCovers] = v }
      fun setCanvasUseVideos(v: Boolean) = edit { it[K.canvasUseVideos] = v }
-@@ -4013,6 +4702,8 @@ class SettingsRepository(
+@@ -4013,6 +4735,8 @@ class SettingsRepository(
      fun setShuffleButton(v: ShuffleButton) = edit { it[K.shuffleButton] = v.name }
      fun setAddToQueue(v: AddToQueue) = edit { it[K.addToQueue] = v.name }
      fun setTapSong(v: TapSong) = edit { it[K.tapSong] = v.name }
@@ -7973,7 +8006,7 @@ index bb894348..8743e52c 100644
      fun setCarLyricsLines(v: CarLyricsLines) = edit { it[K.carLyricsLines] = v.name }
      fun setCarScreenOn(v: Boolean) = edit { it[K.carScreenOn] = v }
      fun setPlayerScreenOn(v: Boolean) = edit { it[K.playerScreenOn] = v }
-@@ -4105,7 +4796,7 @@ class SettingsRepository(
+@@ -4105,7 +4829,7 @@ class SettingsRepository(
          p[key] = v.name
      }
      private val gestureKeys = listOf(
@@ -7982,7 +8015,7 @@ index bb894348..8743e52c 100644
      ).associateBy { it.name }
      fun setArtShrinkOnPause(v: Boolean) = edit { it[K.artShrinkOnPause] = v }
      fun setShowOutputDevice(v: Boolean) = edit { it[K.showOutputDevice] = v }
-@@ -4121,6 +4812,19 @@ class SettingsRepository(
+@@ -4121,6 +4845,19 @@ class SettingsRepository(
      fun setLibraryStartTab(v: String) = edit { it[K.libraryStartTab] = v }
      fun setLibraryTiles(v: List<LibraryTile>) = edit { it[K.libraryTiles] = v.joinToString(",") { t -> t.name } }
      fun setLibraryPlaylistsFirst(v: Boolean) = edit { it[K.libraryPlaylistsFirst] = v }
@@ -15808,7 +15841,7 @@ index 2c6ffb09..c247a47a 100644
      }
  }
 diff --git a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
-index 8f8f308b..4af5239d 100644
+index 8f8f308b..5cb174a6 100644
 --- a/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/Backdrop.kt
 @@ -21,7 +21,9 @@ import androidx.compose.runtime.setValue
@@ -15826,7 +15859,7 @@ index 8f8f308b..4af5239d 100644
  /** The cover reduced to a tiny, smoothly interpolated color field. */
  @Immutable
 -class ArtworkMesh internal constructor(internal val image: ImageBitmap)
-+class ArtworkMesh internal constructor(internal val image: ImageBitmap, internal val colors: List<CoverColor> = emptyList())
++class ArtworkMesh internal constructor(internal val image: ImageBitmap, internal val colors: List<CoverColor> = emptyList(), internal val cover: Bitmap? = null)
  
  private const val GRID = 6
  private const val TEX = 32
@@ -16096,11 +16129,11 @@ index 8f8f308b..4af5239d 100644
          }
      }
 -    return ArtworkMesh(Bitmap.createBitmap(tex, TEX, TEX, Bitmap.Config.ARGB_8888).asImageBitmap())
-+    return ArtworkMesh(Bitmap.createBitmap(tex, TEX, TEX, Bitmap.Config.ARGB_8888).asImageBitmap(), coverColors(src))
++    return ArtworkMesh(Bitmap.createBitmap(tex, TEX, TEX, Bitmap.Config.ARGB_8888).asImageBitmap(), coverColors(src), runCatching { Bitmap.createScaledBitmap(src, 64, 64, true) }.getOrNull())
  }
  
  /**
-@@ -666,3 +860,281 @@ fun FullArtworkBlurBackdrop(image: ImageBitmap?, modifier: Modifier = Modifier,
+@@ -666,3 +860,435 @@ fun FullArtworkBlurBackdrop(image: ImageBitmap?, modifier: Modifier = Modifier,
      }
  }
  
@@ -16295,6 +16328,7 @@ index 8f8f308b..4af5239d 100644
 +    random: Boolean = true,
 +    saturation: Float = 1f,
 +    darken: Float = 0.35f,
++    cover: CoverBgParams = CoverBgParams(),
 +) {
 +    var shown by remember { mutableStateOf(mesh) }
 +    var incoming by remember { mutableStateOf<ArtworkMesh?>(null) }
@@ -16332,10 +16366,163 @@ index 8f8f308b..4af5239d 100644
 +    // One shader for each of the two covers while one fades into the other (a shader's values are read when it is drawn).
 +    val shaderA = remember { if (Build.VERSION.SDK_INT >= 33) runCatching { LiquidShader() }.getOrNull() else null }
 +    val shaderB = remember { if (Build.VERSION.SDK_INT >= 33) runCatching { LiquidShader() }.getOrNull() else null }
++    // The cover liquid backgrounds: the cover's real pixels, made as soft as set, are the colours that flow.
++    val isCover = style == com.prism.music.data.prefs.BgStyle.COVER_FLOW || style == com.prism.music.data.prefs.BgStyle.COVER_GLASS
++    val side = (64.0 * Math.pow(0.0625, cover.blur.toDouble())).toInt().coerceIn(4, 64)
++    val bmpShown = remember(shown, side, isCover) { if (isCover) shown?.cover?.let { runCatching { Bitmap.createScaledBitmap(it, side, side, true) }.getOrNull() } else null }
++    val bmpIncoming = remember(incoming, side, isCover) { if (isCover) incoming?.cover?.let { runCatching { Bitmap.createScaledBitmap(it, side, side, true) }.getOrNull() } else null }
++    val imgShown = remember(bmpShown) { bmpShown?.asImageBitmap() }
++    val imgIncoming = remember(bmpIncoming) { bmpIncoming?.asImageBitmap() }
++    val coverShaderA = remember { if (Build.VERSION.SDK_INT >= 33) runCatching { CoverShader() }.getOrNull() else null }
++    val coverShaderB = remember { if (Build.VERSION.SDK_INT >= 33) runCatching { CoverShader() }.getOrNull() else null }
 +    Canvas(modifier.fillMaxSize().background(PlayerFallbackBackdrop)) {
 +        val t = clock.seconds
-+        palShown?.let { drawFlow(style, it, t, seedShown, count, blobSize, 1f, darken, shaderA) }
-+        palIncoming?.let { drawFlow(style, it, t, seedIncoming, count, blobSize, fade.value, darken, shaderB) }
++        if (isCover) {
++            val glass = style == com.prism.music.data.prefs.BgStyle.COVER_GLASS
++            bmpShown?.let { drawCoverBg(glass, it, imgShown, t, seedShown, cover, saturation, 1f, coverShaderA) }
++            bmpIncoming?.let { drawCoverBg(glass, it, imgIncoming, t, seedIncoming, cover, saturation, fade.value, coverShaderB) }
++            drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = darken * 0.25f), 1f to Color.Black.copy(alpha = (darken * 1.2f).coerceAtMost(0.85f))))
++        } else {
++            palShown?.let { drawFlow(style, it, t, seedShown, count, blobSize, 1f, darken, shaderA) }
++            palIncoming?.let { drawFlow(style, it, t, seedIncoming, count, blobSize, fade.value, darken, shaderB) }
++        }
++    }
++}
++
++/** The settings of the two cover backgrounds that are not shared with the other flowing backgrounds. */
++data class CoverBgParams(
++    val scale: Float = 1f, val warp: Float = 1f, val blur: Float = 0.6f, val bright: Float = 1f,
++    val gloss: Float = 1f, val refract: Float = 1f, val rim: Float = 1f, val frost: Float = 0.5f,
++)
++
++private const val COVER_AGSL = """
++uniform shader img;
++uniform float2 res;
++uniform float2 imgSize;
++uniform float t;
++uniform float seed;
++uniform float mode;
++uniform float scale;
++uniform float warp;
++uniform float sat;
++uniform float bright;
++uniform float gloss;
++uniform float refr;
++uniform float rim;
++uniform float frost;
++
++float3 tex(float2 uv) {
++    uv = abs(fract(uv * 0.5) * 2.0 - 1.0);
++    float2 x = uv * imgSize - 0.5;
++    float2 i = floor(x);
++    float2 f = fract(x);
++    f = f * f * (3.0 - 2.0 * f);
++    float2 lo = float2(0.5, 0.5);
++    float2 mx = imgSize - 0.5;
++    float3 a = img.eval(clamp(i + lo, float2(0.5, 0.5), mx)).rgb;
++    float3 b = img.eval(clamp(i + float2(1.0, 0.0) + lo, float2(0.5, 0.5), mx)).rgb;
++    float3 c = img.eval(clamp(i + float2(0.0, 1.0) + lo, float2(0.5, 0.5), mx)).rgb;
++    float3 d = img.eval(clamp(i + float2(1.0, 1.0) + lo, float2(0.5, 0.5), mx)).rgb;
++    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
++}
++
++float H(float2 p) {
++    float h = sin(p.x * 1.3 + t * 0.35) * cos(p.y * 1.1 - t * 0.28);
++    h += 0.6 * sin(p.x * 2.1 - p.y * 1.7 + t * 0.4 + 1.3);
++    h += 0.4 * cos(p.x * 3.0 + p.y * 2.6 - t * 0.5 + 2.1);
++    return h * 0.35;
++}
++
++half4 main(float2 fc) {
++    float2 p = (fc - 0.5 * res) / res.y * (1.8 / scale) + float2(seed * 0.7, seed * 0.4);
++    float2 q = p;
++    for (int i = 1; i < 5; i++) {
++        float fi = float(i);
++        q += warp * float2(0.55 / fi * sin(fi * q.y * 1.6 + t * 0.30 + seed), 0.55 / fi * cos(fi * q.x * 1.8 - t * 0.27 + seed * 1.3));
++    }
++    q += float2(t * 0.035, -t * 0.028);
++    float2 uv = q * 0.42 + 0.5;
++    float3 col;
++    if (mode < 0.5) {
++        col = tex(uv);
++    } else {
++        float e = 0.03;
++        float hx = H(p + float2(e, 0.0)) - H(p - float2(e, 0.0));
++        float hy = H(p + float2(0.0, e)) - H(p - float2(0.0, e));
++        float3 n = normalize(float3(-hx * 6.0, -hy * 6.0, 1.0));
++        float2 o = n.xy * refr * 0.35;
++        col = float3(tex(uv + o).r, tex(uv + o * 1.25).g, tex(uv + o * 1.5).b);
++        float3 L = normalize(float3(-0.4, -0.6, 0.7));
++        float spec = pow(max(dot(n, L), 0.0), 36.0) * gloss;
++        float edge = pow(1.0 - n.z, 1.5) * rim * 3.0;
++        col = mix(col, float3(1.0, 1.0, 1.0), clamp(frost * 0.18, 0.0, 0.5)) + float3(spec + edge * 0.5);
++    }
++    float l = dot(col, float3(0.299, 0.587, 0.114));
++    col = mix(float3(l, l, l), col, sat) * bright;
++    return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
++}
++"""
++
++/** The cover liquid backgrounds' shader (Android 13 and up): the cover's colours carried round by a warped flow, flat or seen through moving glass. */
++@androidx.annotation.RequiresApi(33)
++internal class CoverShader {
++    private val shader = android.graphics.RuntimeShader(COVER_AGSL)
++    private var bound: Bitmap? = null
++    fun brush(bmp: Bitmap, glass: Boolean, t: Float, seed: Float, w: Float, h: Float, cp: CoverBgParams, sat: Float): Brush {
++        if (bound !== bmp) {
++            shader.setInputShader("img", android.graphics.BitmapShader(bmp, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP))
++            bound = bmp
++        }
++        shader.setFloatUniform("imgSize", bmp.width.toFloat(), bmp.height.toFloat())
++        shader.setFloatUniform("res", w, h)
++        shader.setFloatUniform("t", t)
++        shader.setFloatUniform("seed", seed)
++        shader.setFloatUniform("mode", if (glass) 1f else 0f)
++        shader.setFloatUniform("scale", cp.scale)
++        shader.setFloatUniform("warp", cp.warp)
++        shader.setFloatUniform("sat", sat)
++        shader.setFloatUniform("bright", cp.bright)
++        shader.setFloatUniform("gloss", cp.gloss)
++        shader.setFloatUniform("refr", cp.refract)
++        shader.setFloatUniform("rim", cp.rim)
++        shader.setFloatUniform("frost", cp.frost)
++        return androidx.compose.ui.graphics.ShaderBrush(shader)
++    }
++}
++
++/**
++ * One cover's liquid background. With the shader, the colours of the cover are warped and carried round (and for glass, seen
++ * through a moving height field with refraction, gloss and a lit rim). Without it (older Android), three big copies of the soft
++ * cover are turned and slid over each other, which carries all its colours round the same way.
++ */
++private fun DrawScope.drawCoverBg(
++    glass: Boolean, bmp: Bitmap, img: ImageBitmap?, t: Float, seed: Float, cp: CoverBgParams, sat: Float, alpha: Float, shader: CoverShader?,
++) {
++    if (shader != null && Build.VERSION.SDK_INT >= 33) {
++        val brush = runCatching { shader.brush(bmp, glass, t, seed, size.width, size.height, cp, sat) }.getOrNull()
++        if (brush != null) { drawRect(brush, alpha = alpha); return }
++    }
++    if (img == null) return
++    val w = size.width; val h = size.height; val m = maxOf(w, h)
++    val filter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(sat) })
++    for (i in 0 until 3) {
++        val s = seed + i * 5.1f
++        val sz = m * (1.9f + 0.5f * i) / cp.scale
++        val cx = w * (0.5f + 0.35f * cp.warp * wob(t * 0.5f, s))
++        val cy = h * (0.5f + 0.35f * cp.warp * wob(t * 0.45f + 2f, s + 9f))
++        withTransform({ rotate(wob(t * 0.2f, s + 3f) * 160f * cp.warp.coerceAtMost(1.5f) + i * 70f, Offset(cx, cy)) }) {
++            drawImage(
++                img, dstOffset = IntOffset((cx - sz / 2f).toInt(), (cy - sz / 2f).toInt()), dstSize = IntSize(sz.toInt(), sz.toInt()),
++                alpha = alpha * (if (i == 0) 1f else 0.55f), colorFilter = filter, filterQuality = FilterQuality.Medium,
++            )
++        }
++    }
++    if (glass) {
++        drawRect(Color.White.copy(alpha = (cp.frost * 0.12f * alpha).coerceIn(0f, 0.3f)))
++        for (j in 0 until 2) {
++            val c = Offset(w * (0.5f + 0.4f * wob(t * 0.4f, seed + j * 7f)), h * (0.4f + 0.3f * wob(t * 0.35f + 1f, seed + j * 3f + 5f)))
++            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = (0.28f * cp.gloss * alpha).coerceIn(0f, 0.6f)), Color.Transparent), center = c, radius = m * 0.3f), radius = m * 0.3f, center = c)
++        }
 +    }
 +}
 +
@@ -19235,7 +19422,7 @@ index 777ce9b6..c8b4d79c 100644
 +}
 \ No newline at end of file
 diff --git a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
-index 932a5bc5..8d1bb2cd 100644
+index 932a5bc5..cfb49cd8 100644
 --- a/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/NowPlaying.kt
 @@ -103,6 +103,8 @@ import androidx.compose.ui.platform.LocalConfiguration
@@ -19509,7 +19696,7 @@ index 932a5bc5..8d1bb2cd 100644
              onSongOptions = { showActions = true },
              onCollapse = onCollapse,
          )
-@@ -918,10 +990,15 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -918,10 +990,19 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
          // ------------------------------------------------ Backdrop
          when (settings.player.background) {
              com.prism.music.data.prefs.PlayerBackground.MESH -> {
@@ -19519,6 +19706,10 @@ index 932a5bc5..8d1bb2cd 100644
 +                    mesh, settings.player.bgStyle, Modifier.graphicsLayer { alpha = (1f - fullBlur) * settings.player.bgOpacity },
 +                    speed = settings.player.bgFlowSpeed, held = covered, lowGpu = settings.player.bgLowGpu, blobs = settings.player.bgBlobs,
 +                    blobSize = settings.player.bgBlobSize, random = settings.player.bgRandom, saturation = settings.player.bgSaturation, darken = settings.player.bgDarken,
++                    cover = CoverBgParams(
++                        settings.player.coverBgScale, settings.player.coverBgWarp, settings.player.coverBgBlur, settings.player.coverBgBright,
++                        settings.player.coverGlassGloss, settings.player.coverGlassRefract, settings.player.coverGlassRim, settings.player.coverGlassFrost,
++                    ),
 +                ) else if (fullBlur < 1f) ArtworkMeshBackdrop(
 +                    mesh, Modifier.graphicsLayer { alpha = (1f - fullBlur) * settings.player.bgOpacity }, seam = if (heroMode) heroHeight else 0.dp,
                      // Held still under a sheet, like everything else that moves here: where it is, not back at rest (#547).
@@ -19527,7 +19718,7 @@ index 932a5bc5..8d1bb2cd 100644
                  )
                  if (fullBlur > 0f) FullArtworkBlurBackdrop(blurImage, Modifier.graphicsLayer { alpha = fullBlur })
              }
-@@ -949,6 +1026,11 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -949,6 +1030,11 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
                  CoverGradientBackdrop(coverGradient, settings.view.gradientDepth)
                  if (fullBlur > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f * fullBlur)))
              }
@@ -19539,7 +19730,7 @@ index 932a5bc5..8d1bb2cd 100644
          }
          // Settings → Lyrics → Background (1.7.5): while the lyrics are open, their own background over the player's.
          val lyricsGround = settings.lyricsPageBackground()
-@@ -980,7 +1062,7 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -980,7 +1066,7 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
              // Darkened under the type: lighter while the controls are away, stronger under the lyrics and the queue.
              val video = clip.clip != null || clip.spotify
              Box(Modifier.fillMaxSize().testTag("canvasScrim").drawBehind {
@@ -19548,7 +19739,7 @@ index 932a5bc5..8d1bb2cd 100644
                  drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = s[0]), 0.5f to Color.Black.copy(alpha = s[1]), 1f to Color.Black.copy(alpha = s[2])))
              })
          }
-@@ -1067,6 +1149,9 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1067,6 +1153,9 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
                  com.prism.music.data.prefs.PlayerGesture.LIKE -> c.library.toggleLike(song)
                  com.prism.music.data.prefs.PlayerGesture.QUEUE -> toggleQueue()
                  com.prism.music.data.prefs.PlayerGesture.LYRICS -> if (lyricsOpen) closeLyrics() else openLyrics()
@@ -19558,7 +19749,7 @@ index 932a5bc5..8d1bb2cd 100644
                  com.prism.music.data.prefs.PlayerGesture.SLEEP -> showSleep = true
                  com.prism.music.data.prefs.PlayerGesture.VIDEO -> if (videoAvailable || videoMode) pc.setVideoMode(!videoMode)
                  com.prism.music.data.prefs.PlayerGesture.SING -> onButton(com.prism.music.data.prefs.PlayerButton.SING)
-@@ -1112,28 +1197,32 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1112,28 +1201,32 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
          // Double-tap the cover: by default its left or right half seeks back or ahead (#79, as on YouTube Music); long
          // press: nothing unless one's set. A double tap set to nothing leaves single taps instant.
          val seekStep = settings.doubleTapSeekSeconds
@@ -19609,7 +19800,7 @@ index 932a5bc5..8d1bb2cd 100644
          fun sideSwipe(panelOpen: Boolean) = Modifier.sideSwipeGesture(
              enabled = !panelOpen,
              gesture = { toLeft -> c.settings.current.gestures.let { if (toLeft) it.coverSwipeLeft else it.coverSwipeRight } },
-@@ -1146,6 +1235,13 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1146,6 +1239,13 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
          // next and previous are a swipe away there too. The lyrics' own list is below it and keeps its scrolling.
          val titleSwipe = sideSwipe(panelOpen = !(lyricsOpen && !queueOpen && !statsOpen))
  
@@ -19623,7 +19814,7 @@ index 932a5bc5..8d1bb2cd 100644
          if (wide) WidePlayerContent(
              song, isPlaying, buffering, position, hasNext, hasPrevious, videoMode, videoAvailable, lyricsState, covered,
              canvas, canvasSaved, artRequest, volume,
-@@ -1193,7 +1289,7 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1193,7 +1293,7 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
                          // on it (the cover, the title's buttons) takes its own drags first.
                          .then(if (lyricsOpen || queueOpen || statsOpen) Modifier else dismissGesture)
                          .testTag("playerArtBox")
@@ -19632,7 +19823,7 @@ index 932a5bc5..8d1bb2cd 100644
                  ) {
                      // Settings → Player → Cover size: Large and Full width reach into the side margins (still square).
                      // The Cover layout's cover is at least Large (its controls are out of the way).
-@@ -1249,6 +1345,9 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1249,6 +1349,9 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
                              if (!videoBehind) MusicVideoSurface(Modifier.fillMaxSize(), fill = videoFill)
                              val chipsShown = !settings.view.videoButtonsHide || (if (videoHidesDeck) coverDeck else videoChips)
                              val chipsAlpha by animateFloatAsState(if (chipsShown) 1f else 0f, tween(180), label = "videoChips")
@@ -19642,7 +19833,7 @@ index 932a5bc5..8d1bb2cd 100644
                              if (chipsShown || chipsAlpha > 0f) Row(Modifier.align(Alignment.BottomEnd).graphicsLayer { alpha = chipsAlpha }.padding(10.dp).testTag("videoChips"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                  if (!videoBehind) VideoChip(PrismIcons.AspectRatio, if (videoFill) tr(R.string.fit_video) else tr(R.string.fill)) { videoFill = !videoFill }
                                  if (!wide) VideoChip(PrismIcons.FillIn, if (videoBehind) tr(R.string.video_in_a_box) else tr(R.string.full_bleed_video)) {
-@@ -1283,6 +1382,7 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1283,6 +1386,7 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
                                  lyricsOpen, queueOpen || statsOpen, settings.behavior.lyricsCoverPlays, isPlaying,
                                  onPlayPause = { playFlash = playFlashAfterTap(isPlaying); pc.togglePlay() },
                                  onClose = { queueOpen = false; statsOpen = false; closeLyrics() },
@@ -19650,7 +19841,7 @@ index 932a5bc5..8d1bb2cd 100644
                              ),
                          contentAlignment = Alignment.Center,
                      ) {
-@@ -1391,7 +1491,13 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1391,7 +1495,13 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
                              settings.shows(PlayerPart.BUTTONS) &&
                              layout != com.prism.music.data.prefs.PlayerLayout.MINIMAL && layout != com.prism.music.data.prefs.PlayerLayout.COVER &&
                              !lyricsOpen && !queueOpen && !statsOpen
@@ -19665,7 +19856,7 @@ index 932a5bc5..8d1bb2cd 100644
                          val scrolls = playerTitleScrolls(collapse.value < 0.01f, covered, settings.player.titleScroll, isPlaying)
                          // "Cover and title blend too" (1.8.8): the song before's title and artist fade out over the new ones.
                          val titleFrom = blendingFrom(song.id)
-@@ -1444,22 +1550,21 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1444,22 +1554,21 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
                              }
                          }
                          // The title's buttons go with the controls over a full-screen canvas; the title and the artist stay.
@@ -19695,7 +19886,7 @@ index 932a5bc5..8d1bb2cd 100644
                          }
                      }
                      // The thin progress line kept under the title while the controls are away.
-@@ -1556,7 +1661,7 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
+@@ -1556,7 +1665,7 @@ fun NowPlayingScreen(onCollapse: () -> Unit) {
                                  .then(tapsAndHolds(panelOpen = false, tapShowsDeck = false))
                                  .then(sideSwipe(panelOpen = false))
                          !settings.behavior.gesturesEverywhere || lyricsOpen || queueOpen || statsOpen -> Modifier
@@ -19704,7 +19895,7 @@ index 932a5bc5..8d1bb2cd 100644
                      }
                      Column(
                          swipes.then(coverGestures).testTag("playerDeck").onSizeChanged { deckHeightPx = it.height }.graphicsLayer { alpha = ctl() }.inked(),
-@@ -1750,7 +1855,7 @@ val LocalPip = androidx.compose.runtime.compositionLocalOf { false }
+@@ -1750,7 +1859,7 @@ val LocalPip = androidx.compose.runtime.compositionLocalOf { false }
   * video alone: Android draws the window's own controls (from the media session) over it.
   */
  @Composable
@@ -19713,7 +19904,7 @@ index 932a5bc5..8d1bb2cd 100644
      val pc = LocalContainer.current.player
      val view = LocalView.current
      val activity = view.context as? Activity
-@@ -1787,6 +1892,8 @@ private fun FullscreenVideo(song: Song, forceLandscape: Boolean, pip: Boolean =
+@@ -1787,6 +1896,8 @@ private fun FullscreenVideo(song: Song, forceLandscape: Boolean, pip: Boolean =
              }),
      ) {
          MusicVideoSurface(Modifier.fillMaxSize(), fill = false)
@@ -19722,7 +19913,7 @@ index 932a5bc5..8d1bb2cd 100644
          AnimatedVisibility(controls && !pip, enter = fadeIn(), exit = fadeOut()) {
              Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))) {
                  Column(Modifier.align(Alignment.TopStart).padding(24.dp)) {
-@@ -1871,12 +1978,76 @@ internal fun playerTitleStyle(type: androidx.compose.material3.Typography, setti
+@@ -1871,12 +1982,76 @@ internal fun playerTitleStyle(type: androidx.compose.material3.Typography, setti
  internal fun Modifier.smallCoverTaps(
      lyricsOpen: Boolean, otherPanelOpen: Boolean, tapPlays: Boolean, isPlaying: Boolean,
      onPlayPause: () -> Unit, onClose: () -> Unit,
@@ -19801,7 +19992,7 @@ index 932a5bc5..8d1bb2cd 100644
  /**
   * #464 (1.8.5): the small cover beside the title while the lyrics are open, with "Tap the small cover to play or pause"
   * on. A tap plays or pauses (the lyrics stay up); a long press closes the lyrics, as a tap on it does with the switch
-@@ -1981,3 +2152,40 @@ internal fun playerHeaderHeight(
+@@ -1981,3 +2156,40 @@ internal fun playerHeaderHeight(
      }
      return maxOf(HEADER_HEIGHT, needed)
  }
@@ -20106,7 +20297,7 @@ index f8135e98..2e91dd61 100644
          stats.source.startsWith(com.prism.music.data.local.OwnFiles.SOURCE + " · ") ->
              tr(R.string.x_from_your_file, stats.source.removePrefix(com.prism.music.data.local.OwnFiles.SOURCE + " · "))
 diff --git a/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt b/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
-index 5bea501b..5dd91720 100644
+index 5bea501b..f6018bc7 100644
 --- a/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
 +++ b/app/src/main/java/com/prism/music/ui/player/PlayerLyrics.kt
 @@ -21,6 +21,7 @@ import androidx.compose.animation.slideOutVertically
@@ -20174,7 +20365,7 @@ index 5bea501b..5dd91720 100644
 +private const val APPLE_MOVE_MS = 800f
 +private const val APPLE_TOTAL_MS = 1100L
 +/** The list steps to the next line this long before it's sung (other looks: 300). */
-+private const val APPLE_LOOKAHEAD_MS = 300L
++private const val APPLE_LOOKAHEAD_MS = 120L
 +
 +/**
 + * My fork (Apple-style Calm): each step of the sung line moves the list at once, and every line then eases up from
@@ -26603,7 +26794,7 @@ index a59eff82..0f97b760 100644
 +    }
 +}
 diff --git a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
-index 004c82bf..6e58c745 100644
+index 004c82bf..5353c826 100644
 --- a/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 +++ b/app/src/main/java/com/prism/music/ui/screens/settings/PlayerPage.kt
 @@ -128,7 +128,7 @@ internal fun infoWords(vararg parts: String?): String? =
@@ -26615,7 +26806,7 @@ index 004c82bf..6e58c745 100644
      val last = p.last()
      if (!Character.isLetterOrDigit(last) && last != ')' && last != '"' && last != '”') return p
      val script = Character.UnicodeScript.of(last.code)
-@@ -172,12 +172,35 @@ internal fun PlayerLayoutRows() {
+@@ -172,12 +172,49 @@ internal fun PlayerLayoutRows() {
      ) { PlayerBackgroundSample(it, art) }
      // What the picked background can be tuned by takes the place of "Background movement".
      when (s.player.background) {
@@ -26630,8 +26821,22 @@ index 004c82bf..6e58c745 100644
 +            PickListRow("Background style", com.prism.music.data.prefs.BgStyle.entries, s.player.bgStyle, { it.label }, info = "Colour mesh is the original. The others draw every colour of the cover flowing (so on a black and white cover both the black and the white move), along paths that don't repeat. Liquid flow needs Android 13 or newer; older phones get flowing blobs instead.") { prefs.setBgStyle(it) }
 +            if (s.player.bgStyle != com.prism.music.data.prefs.BgStyle.MESH) {
 +                SliderRow("Flow speed", s.player.bgFlowSpeed, 0.1f..1f, ::percent) { prefs.setBgFlowSpeed(it) }
-+                SliderRow("Number of colour shapes", s.player.bgBlobs.toFloat(), 3f..10f, { "${it.roundToInt()}" }, info = "How many moving shapes (or wave layers) are drawn. Not used by Liquid flow.") { prefs.setBgBlobs(it.roundToInt()) }
-+                SliderRow("Size of the shapes", s.player.bgBlobSize, 0.5f..1.8f, ::percent) { prefs.setBgBlobSize(it) }
++                val coverStyle = s.player.bgStyle == com.prism.music.data.prefs.BgStyle.COVER_FLOW || s.player.bgStyle == com.prism.music.data.prefs.BgStyle.COVER_GLASS
++                if (!coverStyle) {
++                    SliderRow("Number of colour shapes", s.player.bgBlobs.toFloat(), 3f..10f, { "${it.roundToInt()}" }, info = "How many moving shapes (or wave layers) are drawn. Not used by Liquid flow.") { prefs.setBgBlobs(it.roundToInt()) }
++                    SliderRow("Size of the shapes", s.player.bgBlobSize, 0.5f..1.8f, ::percent) { prefs.setBgBlobSize(it) }
++                } else {
++                    SliderRow("Softness of the cover colours", s.player.coverBgBlur, 0f..1f, ::percent, info = "Higher makes the cover's colours smoother and the picture less recognisable. Every colour stays.") { prefs.setCoverBgBlur(it) }
++                    SliderRow("Size of the swirls", s.player.coverBgScale, 0.5f..2f, ::percent, info = "Lower shows more of the cover at once.") { prefs.setCoverBgScale(it) }
++                    SliderRow("How liquid it is", s.player.coverBgWarp, 0f..2f, ::percent, info = "How strongly the colours are stirred round.") { prefs.setCoverBgWarp(it) }
++                    SliderRow("Brightness", s.player.coverBgBright, 0.6f..1.4f, ::percent) { prefs.setCoverBgBright(it) }
++                    if (s.player.bgStyle == com.prism.music.data.prefs.BgStyle.COVER_GLASS) {
++                        SliderRow("Glass: gloss", s.player.coverGlassGloss, 0f..2f, ::percent, info = "The bright highlights on the glass.") { prefs.setCoverGlassGloss(it) }
++                        SliderRow("Glass: bending of the colours", s.player.coverGlassRefract, 0f..2f, ::percent, info = "How much the glass bends and splits the colours behind it.") { prefs.setCoverGlassRefract(it) }
++                        SliderRow("Glass: lit edges", s.player.coverGlassRim, 0f..2f, ::percent) { prefs.setCoverGlassRim(it) }
++                        SliderRow("Glass: frosting", s.player.coverGlassFrost, 0f..1f, ::percent, info = "A soft white haze, like frosted glass.") { prefs.setCoverGlassFrost(it) }
++                    }
++                }
 +                SliderRow("Colour strength", s.player.bgSaturation, 0.4f..2f, ::percent, info = "Below 100% the colours fade towards grey, above it they are pushed stronger.") { prefs.setBgSaturation(it) }
 +                SliderRow("Darkening towards the bottom", s.player.bgDarken, 0f..0.8f, ::percent, info = "A veil that keeps the white type readable on a bright cover.") { prefs.setBgDarken(it) }
 +                SwitchRow("Different every time", s.player.bgRandom, info = "On: each song and each time the player is opened starts somewhere new. Off: a song always starts in the same place.") { prefs.setBgRandom(it) }
@@ -26657,7 +26862,7 @@ index 004c82bf..6e58c745 100644
              tr(R.string.gradient_depth), s.view.gradientDepth, 0f..1f, ::percent, info = tr(R.string.gradient_depth_info), changed = ch("player_gradient_depth"),
          ) { prefs.setGradientDepth(it) }
          PlayerBackground.BLUR -> {
-@@ -292,6 +315,124 @@ internal fun PlayerCoverRows() {
+@@ -292,6 +329,124 @@ internal fun PlayerCoverRows() {
      SliderRow(
          tr(R.string.cover_corners), s.player.artCorners.toFloat(), 0f..32f, { artCornerWords(it.roundToInt()) }, steps = 7, changed = ch("player_art_corners"),
      ) { prefs.setPlayerArtCorners(it.roundToInt()) }
@@ -26782,7 +26987,7 @@ index 004c82bf..6e58c745 100644
      // The player cover's shape has its one home here (plan §2.6).
      PickCardsRow(
          tr(R.string.settings_player_cover_shape), CoverShape.entries, s.shapes.player, { it.label }, changed = ch("cover_shape_player"), columns = 3,
-@@ -325,7 +466,7 @@ internal fun PlayerCoverRows() {
+@@ -325,7 +480,7 @@ internal fun PlayerCoverRows() {
      ) { prefs.setCanvasKinds(covers = it, videos = kinds.videos) }
      SheetRow(
          tr(R.string.canvas), canvasWords(s, powerSave),
@@ -26791,7 +26996,7 @@ index 004c82bf..6e58c745 100644
      ) { CanvasOptions() }
  }
  
-@@ -347,13 +488,13 @@ internal fun PlayerCoverAnimationRow() {
+@@ -347,13 +502,13 @@ internal fun PlayerCoverAnimationRow() {
   * apply to them, where they show among them. Animated covers have their own switch on the page and are not placed here.
   */
  @Composable
@@ -26807,7 +27012,7 @@ index 004c82bf..6e58c745 100644
      ) { prefs.setCanvasKinds(covers = kinds.covers, videos = it) }
      // 1.8.7.6 (owner, 2026-11-16): Spotify's own canvas first, for those signed in to Spotify with the session sign-in
      // (hidden otherwise), whatever Canvas and "Animated covers" say: it works with both off. Its loops follow the
-@@ -380,6 +521,11 @@ private fun CanvasOptions() {
+@@ -380,6 +535,11 @@ private fun CanvasOptions() {
          tr(R.string.canvas_where), listOf(false, true), s.behavior.canvas.fillsBackground, ::canvasPlaceWords,
          info = tr(R.string.the_moving_artwork_fills_the_whole), changed = ch("canvas_fills_background"),
      ) { prefs.setCanvasFillsBackground(it) }
@@ -26819,7 +27024,7 @@ index 004c82bf..6e58c745 100644
      if (kinds.videos && s.behavior.canvas.fillsBackground) SwitchRow(
          tr(R.string.canvas_keep_controls), c.keepControls, info = tr(R.string.canvas_keep_controls_info), changed = ch("canvas_keep_controls"),
      ) { prefs.setCanvasKeepControls(it) }
-@@ -671,7 +817,7 @@ val playerLookKeys: List<String> = listOf(
+@@ -671,7 +831,7 @@ val playerLookKeys: List<String> = listOf(
      "scrubber_style", "scrubber_color", "scrubber_thickness", "scrubber_thumb", "crossfade_shape", "volume_matches_progress", "player_times",
      "player_title_align", "player_title_size", "player_title_weight", "player_title_scroll", "player_artist_links",
      "cover_size", "player_art_corners", "full_bleed_artwork", "video_full_bleed", "bleed_fit", "bleed_roomy", "art_shrink_on_pause",
@@ -26828,7 +27033,7 @@ index 004c82bf..6e58c745 100644
      "player_hidden_parts", "player_handle", "show_playing_from", "player_shuffle_repeat", "hide_volume_bar", "show_output_device",
      "player_nav_band", "crossfade_mark", "blend_covers", "player_deck", "player_buttons",
      "panel_player", "queue_headings", "queue_dj_chip", "queue_lengths", "queue_played_moves", "queue_tidy",
-@@ -714,10 +860,10 @@ val playerIndex: List<SettingEntry> by lazy {
+@@ -714,10 +874,10 @@ val playerIndex: List<SettingEntry> by lazy {
          listOf(
              // Layout
              SettingEntry(page, g.layout, tr(R.string.layout), tr(R.string.player_layout_standard_cover_lyrics_minimal)),
@@ -26842,7 +27047,7 @@ index 004c82bf..6e58c745 100644
              // 1.8.0: Motion and Colors are one slider (old names still find it).
              SettingEntry(
                  page, g.layout, tr(R.string.background_movement),
-@@ -768,7 +914,11 @@ val playerIndex: List<SettingEntry> by lazy {
+@@ -768,7 +928,11 @@ val playerIndex: List<SettingEntry> by lazy {
              SettingEntry(page, g.cover, tr(R.string.animated_covers), tr(R.string.canvas_motion_video_cover) + " " + tr(R.string.animated_cover)),
              SettingEntry(
                  page, g.cover, tr(R.string.canvas),
@@ -26855,7 +27060,7 @@ index 004c82bf..6e58c745 100644
              ),
              // 1.8.7.6: only while signed in to Spotify with the session sign-in.
              SettingEntry(
-@@ -783,6 +933,10 @@ val playerIndex: List<SettingEntry> by lazy {
+@@ -783,6 +947,10 @@ val playerIndex: List<SettingEntry> by lazy {
                  tr(R.string.fill_the_player) + " " + tr(R.string.full_screen) + " " + tr(R.string.settings_player_on_the_cover) + " " + tr(R.string.canvas_background_full_screen_behind),
                  needs = canvasVideos,
              ),
@@ -26866,7 +27071,7 @@ index 004c82bf..6e58c745 100644
              SettingEntry(
                  page, g.cover, tr(R.string.canvas_keep_controls), tr(R.string.canvas_keep_controls_keywords),
                  needs = turnOn(tr(R.string.full_screen)) { CanvasKinds.shown(it).videos && it.behavior.canvas.fillsBackground },
-@@ -856,3 +1010,12 @@ val playerIndex: List<SettingEntry> by lazy {
+@@ -856,3 +1024,12 @@ val playerIndex: List<SettingEntry> by lazy {
          )
      }
  }
